@@ -3,5 +3,7 @@
   "rpc": "https://rpc.onyx.testnets.gno.land:443",
   "chainId": "onyx-1",
   "status": "unreachable",
-  "latestBlock": null
+  "latestBlock": null,
+  "source": null,
+  "rpcStatus": "unverified"
 }

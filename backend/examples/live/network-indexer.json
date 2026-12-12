@@ -1,0 +1,9 @@
+{
+  "name": "Onyx",
+  "rpc": "https://rpc.onyx.testnets.gno.land:443",
+  "chainId": "onyx-1",
+  "status": "connected",
+  "latestBlock": 1806503,
+  "source": "gno_indexer",
+  "rpcStatus": "unverified"
+}

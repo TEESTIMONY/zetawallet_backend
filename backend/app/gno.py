@@ -10,6 +10,7 @@ from django.conf import settings
 COIN = re.compile(r"([0-9]+)([a-z][a-z0-9/]*)")
 BECH32_ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 GNO_ADDRESS = re.compile(rf"g1[{BECH32_ALPHABET}]{{38}}")
+MAX_INDEXED_BLOCK_AGE_SECONDS = 120
 BECH32_GENERATORS = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
 
 
@@ -56,6 +57,8 @@ def network_status():
         "chainId": settings.GNO_NETWORK,
         "status": "unreachable",
         "latestBlock": None,
+        "source": None,
+        "rpcStatus": "unverified",
     }
     try:
         status = request_json(f"{settings.GNO_RPC_URL}/status")["result"]
@@ -66,10 +69,41 @@ def network_status():
             and sync["catching_up"] is False
             and height > 0
         ):
-            response.update(status="connected", latestBlock=height)
+            response.update(
+                status="connected", latestBlock=height, source="gno_rpc", rpcStatus="connected"
+            )
     except (DataUnavailable, KeyError, TypeError, ValueError):
-        pass
+        height = latest_indexed_block()
+        if height is not None:
+            response.update(status="connected", latestBlock=height, source="gno_indexer")
     return response
+
+
+def latest_indexed_block():
+    query = """
+        {
+          latestBlockHeight
+          getBlocks(where: {}, order: {height: DESC}, limit: 1) {
+            height time chain_id
+          }
+        }
+    """
+    try:
+        data = indexer(query)
+        block = data["getBlocks"][0]
+        height = int(block["height"])
+        timestamp = datetime.fromisoformat(block["time"])
+        age = (datetime.now(timezone.utc) - timestamp).total_seconds()
+        if (
+            block["chain_id"] == settings.GNO_NETWORK
+            and height == int(data["latestBlockHeight"])
+            and height > 0
+            and 0 <= age <= MAX_INDEXED_BLOCK_AGE_SECONDS
+        ):
+            return height
+    except (DataUnavailable, IndexError, KeyError, TypeError, ValueError):
+        pass
+    return None
 
 
 def parse_coins(coins):

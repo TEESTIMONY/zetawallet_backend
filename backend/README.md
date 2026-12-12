@@ -40,10 +40,10 @@ Use the connected wallet's lowercase Gno.land address. All four wallet routes ac
 | Empty wallet balance | 200 | [Empty token list](examples/live/tokens-empty.json) |
 | Invalid wallet address | 422 | [Invalid address](examples/live/invalid-address.json) |
 | Wallet data provider failure | 503 | [Provider unavailable](examples/live/provider-unavailable.json) |
-| Healthy, synced Onyx RPC | 200 | [Network connected](examples/live/network.json) |
-| RPC unavailable, syncing, or serving a different chain | 503 | [Network unreachable](examples/live/network-unreachable.json) |
+| Verified Onyx chain status | 200 | [RPC verified](examples/live/network.json), [indexer fallback](examples/live/network-indexer.json) |
+| Onyx could not be verified | 503 | [Network unreachable](examples/live/network-unreachable.json) |
 
-`GET /gno/network` returns `name`, `rpc`, `chainId`, `status`, and `latestBlock`. Parse its JSON on both HTTP 200 and 503. `latestBlock` is an integer when connected and `null` when unreachable.
+`GET /gno/network` returns `name`, `rpc`, `chainId`, `status`, and `latestBlock`. Parse its JSON on both HTTP 200 and 503. `source` identifies the verification source (`gno_rpc`, `gno_indexer`, or `null`). If the RPC status call fails, a matching indexer tip no more than 120 seconds old can verify the chain. In that case `rpcStatus` is `unverified`, so the frontend can show that the network is active while the signing RPC still needs verification by the wallet. `latestBlock` is an integer when connected and `null` when unreachable.
 
 | GET route | Live coverage | Verified JSON sample |
 | --- | --- | --- |

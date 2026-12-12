@@ -3,5 +3,7 @@
   "rpc": "https://rpc.onyx.testnets.gno.land:443",
   "chainId": "onyx-1",
   "status": "connected",
-  "latestBlock": 1805068
+  "latestBlock": 1805068,
+  "source": "gno_rpc",
+  "rpcStatus": "connected"
 }

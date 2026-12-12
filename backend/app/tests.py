@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
@@ -59,6 +60,31 @@ class PhaseOneContractTests(SimpleTestCase):
         response = self.client.get("/gno/network")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "unreachable")
+
+    @patch("app.gno.indexer")
+    @patch("app.gno.request_json", side_effect=DataUnavailable("RPC offline"))
+    def test_indexer_fallback_requires_a_fresh_matching_tip(self, request_json, indexer):
+        now = datetime.now(timezone.utc)
+        for chain, height, age, expected in (
+            ("onyx-1", 123, 5, 200),
+            ("wrong-chain", 123, 5, 503),
+            ("onyx-1", 122, 5, 503),
+            ("onyx-1", 123, 180, 503),
+        ):
+            with self.subTest(chain=chain, height=height, age=age):
+                indexer.return_value = {
+                    "latestBlockHeight": 123,
+                    "getBlocks": [{
+                        "height": height,
+                        "time": (now - timedelta(seconds=age)).isoformat(),
+                        "chain_id": chain,
+                    }],
+                }
+                response = self.client.get("/gno/network")
+                self.assertEqual(response.status_code, expected)
+                self.assertEqual(response.json()["rpcStatus"], "unverified")
+                self.assertEqual(response.json()["source"], "gno_indexer" if expected == 200 else None)
+                self.assertEqual(response.json()["latestBlock"], 123 if expected == 200 else None)
 
     def test_preflight_allowed_for_the_frontend_origins(self):
         for origin in ("http://localhost:5173", "https://zetawallet.vercel.app"):
