@@ -113,6 +113,8 @@ The first reviewed action is `gno.land/r/gnoland/wugnot` → `Deposit`. Pass `ar
 
 Preflight returns the reviewed proposal for an exact frontend comparison. Require a fresh review after any change. Only prompt a wallet for a supported review and use the wallet to check chain, account, fee, and the proposed call. Unsupported actions return 200 with `review_status: "unsupported"`. A malformed proposal returns 422. A live verification failure returns 503 with `review_status: "unavailable"`. Execution, spendable balance, and actual fees remain unverified by preflight.
 
+**Frontend retry behavior.** On HTTP 503 from `/fees`, show “Fee estimate unavailable” and offer Retry. On HTTP 503 from `/api/v1/reviews`, show “Review unavailable” and offer Retry. Keep **Continue to wallet** disabled until a fresh review returns `review_status: "supported"` for the current proposal. Preserve the entered fields while retrying.
+
 See [Gno gas fees](https://docs.gno.land/resources/gas-fees/) and [the documented wugnot Deposit example](https://docs.gno.land/users/interact-with-gnokey/#call).
 
 ### Phase 2 wallet handoff
