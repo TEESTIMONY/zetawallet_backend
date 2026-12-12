@@ -97,3 +97,20 @@ done
 ```
 
 Verify HTTP 200 on each route, `chainId: "onyx-1"` and `status: "connected"` on the network route, and `Access-Control-Allow-Origin: https://zetawallet.vercel.app` on each wallet response. The first request after an idle period may take longer on Render Free.
+
+## Phase 2 Onyx send and preflight API
+
+All send reads accept `?network=gno` or `?network=onyx-1`. The connected wallet handles signing, broadcasting, and Receive QR display.
+
+| Route | Behavior and sample JSON |
+| --- | --- |
+| `GET /fees?network=gno&token=GNOT` | Returns a GNOT minimum based on the chain's current gas price and a 2,000,000-gas simple transfer baseline. The fee is a decimal string in GNOT and `feeUsd` is null. This estimate is for native sends. Use the wallet's actual transaction fee and simulation for Realm calls. [JSON](examples/phase2/fee.json) |
+| `GET /address/{address}/risk?network=gno` | Checks the address format and checksum. With no reputation source configured, valid addresses return `level: "review"` with the reason shown to the user. Invalid addresses return 422. [JSON](examples/phase2/address-risk.json) |
+| `GET /tx/{hash}?network=gno` | Accepts 32-byte hex or standard Base64. Percent-encode Base64 path characters, or use the hex form from wallet history. Returns `success` or `failed` when indexed. HTTP 404 with `status: "unknown"` means no indexed result exists. Show pending in the frontend only when the wallet has acknowledged submission. [Success JSON](examples/phase2/transaction-status.json), [unknown JSON](examples/phase2/unknown-transaction.json) |
+| `POST /api/v1/reviews` | Reviews one unsigned Onyx Realm action. Send a UUID `request_id`, `network_id: "onyx-1"`, `sender`, and a structured `call`. [Request](examples/phase2/review-request.json), [supported](examples/phase2/review.json), [unsupported](examples/phase2/unsupported-review.json) |
+
+The first reviewed action is `gno.land/r/gnoland/wugnot` → `Deposit`. Pass `args: []` and exactly one `attached_coins` entry with `denom: "ugnot"` and a positive integer string. The action wraps attached native GNOT into wugnot. The review references Gno's documentation and verifies the deployed function signature using `vm/qfuncs`. Its catalog is curated in the backend. A separate team-owned catalog Realm remains a later integration.
+
+Preflight returns the reviewed proposal for an exact frontend comparison. Require a fresh review after any change. Only prompt a wallet for a supported review and use the wallet to check chain, account, fee, and the proposed call. Unsupported actions return 200 with `review_status: "unsupported"`. A malformed proposal returns 422. A live verification failure returns 503 with `review_status: "unavailable"`. Execution, spendable balance, and actual fees remain unverified by preflight.
+
+See [Gno gas fees](https://docs.gno.land/resources/gas-fees/) and [the documented wugnot Deposit example](https://docs.gno.land/users/interact-with-gnokey/#call).

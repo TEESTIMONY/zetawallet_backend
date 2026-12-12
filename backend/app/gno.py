@@ -18,6 +18,12 @@ class DataUnavailable(Exception):
     pass
 
 
+class IndexerQueryError(DataUnavailable):
+    def __init__(self, errors):
+        super().__init__("Wallet data provider is unavailable.")
+        self.errors = errors
+
+
 def valid_address(address):
     if not GNO_ADDRESS.fullmatch(address):
         return False
@@ -43,8 +49,10 @@ def request_json(url, payload=None):
     try:
         with urlopen(Request(url, data=data, headers=headers), timeout=5) as response:
             result = json.loads(response.read(2_000_000))
-        if not isinstance(result, dict) or result.get("error") or result.get("errors"):
+        if not isinstance(result, dict) or result.get("error"):
             raise ValueError("Upstream returned an error")
+        if result.get("errors"):
+            raise IndexerQueryError(result["errors"])
         return result
     except (OSError, ValueError) as exc:
         raise DataUnavailable("Wallet data provider is unavailable.") from exc
@@ -122,16 +130,25 @@ def parse_coins(coins):
             yield {"symbol": denom, "amount": amount}
 
 
-def balance(address):
-    path = urlencode({"path": json.dumps(f"bank/balances/{address}")})
+def module_query(query_path, data=None):
+    params = {"path": json.dumps(query_path)}
+    if data is not None:
+        params["data"] = "0x" + data.encode().hex()
+    path = urlencode(params)
     payload = request_json(f"{settings.GNO_RPC_URL}/abci_query?{path}")
     try:
         response = payload["result"]["response"]["ResponseBase"]
         if response["Error"] is not None:
             raise ValueError("Bank query failed")
-        coins = json.loads(base64.b64decode(response["Data"], validate=True))
-        return list(parse_coins(coins))
+        return json.loads(base64.b64decode(response["Data"], validate=True))
     except (KeyError, TypeError, ValueError) as exc:
+        raise DataUnavailable("Could not read Gno module data.") from exc
+
+
+def balance(address):
+    try:
+        return list(parse_coins(module_query(f"bank/balances/{address}")))
+    except ValueError as exc:
         raise DataUnavailable("Could not read wallet balances.") from exc
 
 

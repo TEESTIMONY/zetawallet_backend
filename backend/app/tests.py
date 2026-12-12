@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
 
-from .gno import DataUnavailable
+from .gno import DataUnavailable, IndexerQueryError
 
 ADDRESS = "g1manfred47kzduec920z88wfr64ylksmdcedlf5"
 
@@ -97,3 +97,109 @@ class PhaseOneContractTests(SimpleTestCase):
                     )
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(response["Access-Control-Allow-Origin"], origin)
+
+
+@override_settings(GNO_NETWORK="onyx-1", CORS_ALLOWED_ORIGINS=["http://localhost:5173"])
+class PhaseTwoSendTests(SimpleTestCase):
+    @patch("app.gno.module_query", return_value={"gas": "3", "price": "1ugnot"})
+    def test_fee_uses_live_rate_and_rounds_up(self, query):
+        response = self.client.get("/fees?network=gno&token=GNOT")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["fee"], "0.666667")
+        self.assertIsNone(response.json()["feeUsd"])
+        query.assert_called_once_with("auth/gasprice")
+
+    @patch("app.gno.module_query", side_effect=DataUnavailable("RPC offline"))
+    def test_fee_failure_does_not_supply_a_fake_quote(self, query):
+        response = self.client.get("/fees")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "fee_unavailable")
+
+    def test_risk_marks_valid_address_for_review_and_rejects_invalid_format(self):
+        url = f"/address/{ADDRESS}/risk?network=onyx-1"
+        response = self.client.get(url, HTTP_ORIGIN="http://localhost:5173")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["level"], "review")
+        self.assertEqual(response.json()["checks"]["reputation"], "unavailable")
+        self.assertEqual(response["Access-Control-Allow-Origin"], "http://localhost:5173")
+        self.assertEqual(self.client.get("/address/bad/risk").status_code, 422)
+
+    @patch("app.gno.indexer")
+    def test_transaction_status_distinguishes_missing_and_failed(self, indexer):
+        import base64
+        from urllib.parse import quote
+
+        digest = bytes.fromhex("ff" * 32)
+        encoded = base64.b64encode(digest).decode()
+        path = f"/tx/{quote(encoded, safe='')}"
+        for rows, code, status in (
+            ([], 404, "unknown"),
+            ([{"hash": encoded, "block_height": 125, "success": False}], 200, "failed"),
+            ([{"hash": encoded, "block_height": 125, "success": True}], 200, "success"),
+        ):
+            with self.subTest(status=status):
+                indexer.return_value = {"getTransactions": rows}
+                result = self.client.get(path)
+                self.assertEqual(result.status_code, code)
+                self.assertEqual(result.json()["status"], status)
+                self.assertEqual(result.json()["hash"], digest.hex().upper())
+        indexer.side_effect = IndexerQueryError([
+            {"message": "item not found in storage", "path": ["getTransactions"]},
+        ])
+        self.assertEqual(self.client.get(path).status_code, 404)
+        indexer.side_effect = IndexerQueryError([{"message": "database offline"}])
+        self.assertEqual(self.client.get(path).status_code, 503)
+        self.assertEqual(self.client.get("/tx/not-a-hash").status_code, 422)
+
+    def test_send_routes_reject_unsupported_networks_and_tokens(self):
+        for route in ("/fees", f"/address/{ADDRESS}/risk", "/tx/hash"):
+            with self.subTest(route=route):
+                response = self.client.get(f"{route}?network=ethereum")
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"]["code"], "unsupported_network")
+        response = self.client.get("/fees?token=USDC")
+        self.assertEqual(response.json()["error"]["code"], "unsupported_token")
+
+    @patch("app.gno.module_query")
+    @patch("app.gno.network_status")
+    def test_review_checks_deployed_signature_and_keeps_the_proposal(
+        self, network_status, module_query
+    ):
+        import copy
+
+        network_status.return_value = {"status": "connected", "source": "gno_indexer"}
+        module_query.return_value = [{
+            "FuncName": "Deposit",
+            "Params": [{"Name": "cur", "Type": "interface { Previous() .uverse.realm }"}],
+        }]
+        proposal = {
+            "request_id": "00000000-0000-0000-0000-000000000001",
+            "network_id": "onyx-1",
+            "sender": ADDRESS,
+            "call": {
+                "realm_path": "gno.land/r/gnoland/wugnot",
+                "function": "Deposit",
+                "args": [],
+                "attached_coins": [{"denom": "ugnot", "amount": "1000"}],
+            },
+        }
+        response = self.client.post("/api/v1/reviews", proposal, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["review_status"], "supported")
+        self.assertEqual(response.json()["proposal"], proposal)
+        module_query.assert_called_once_with("vm/qfuncs", "gno.land/r/gnoland/wugnot")
+
+        unsupported = copy.deepcopy(proposal)
+        unsupported["call"]["function"] = "Withdraw"
+        response = self.client.post("/api/v1/reviews", unsupported, content_type="application/json")
+        self.assertEqual(response.json()["review_status"], "unsupported")
+        invalid = copy.deepcopy(proposal)
+        invalid["call"]["attached_coins"][0]["amount"] = 1000
+        response = self.client.post("/api/v1/reviews", invalid, content_type="application/json")
+        self.assertEqual(response.status_code, 422)
+        module_query.assert_called_once()
+
+        module_query.return_value = []
+        response = self.client.post("/api/v1/reviews", proposal, content_type="application/json")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["review_status"], "unavailable")

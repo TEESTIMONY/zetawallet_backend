@@ -1,0 +1,10 @@
+{
+  "address": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+  "network": "onyx-1",
+  "level": "review",
+  "reason": "Review advised. Address format is valid, but reputation data is unavailable.",
+  "checks": {
+    "addressFormat": "passed",
+    "reputation": "unavailable"
+  }
+}

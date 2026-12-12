@@ -39,8 +39,8 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
-CORS_ALLOW_METHODS = ("GET", "OPTIONS")
-CORS_URLS_REGEX = r"^/(wallet/|gno/network$)"
+CORS_ALLOW_METHODS = ("GET", "POST", "OPTIONS")
+CORS_URLS_REGEX = r"^/(wallet/|gno/network$|fees$|address/[^/]+/risk$|tx/|api/v1/reviews$)"
 
 WALLET_DATA_MODE = getenv("ZETAWALLET_DATA_MODE", "live")
 GNO_NETWORK_NAME = getenv("ZETAWALLET_GNO_NETWORK_NAME", "Onyx")

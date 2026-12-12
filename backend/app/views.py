@@ -1,25 +1,35 @@
+import json
 import re
 
 from django.conf import settings
 from django.http import JsonResponse
-from django.views.decorators.http import require_GET, require_safe
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from . import fixtures, gno
+from . import fixtures, gno, reviews, send
 
 WALLET_ADDRESS = re.compile(r"[A-Za-z0-9]{1,128}")
 
 
+def unsupported_network(request):
+    if request.GET.get("network", "gno") in {"gno", settings.GNO_NETWORK}:
+        return None
+    return api_error(
+        "unsupported_network",
+        "This API supports the configured Gno.land network.",
+        status=400,
+        supportedNetworks=["gno"],
+    )
+
+
+def api_error(code, message, status, **details):
+    return JsonResponse({"error": {"code": code, "message": message, **details}}, status=status)
+
+
 def wallet_response(request, address, endpoint):
-    network = request.GET.get("network", "gno")
-    if network not in {"gno", settings.GNO_NETWORK}:
-        return JsonResponse(
-            {"error": {
-                "code": "unsupported_network",
-                "message": "This API supports the configured Gno.land network.",
-                "supportedNetworks": ["gno"],
-            }},
-            status=400,
-        )
+    network_error = unsupported_network(request)
+    if network_error is not None:
+        return network_error
     mock = settings.WALLET_DATA_MODE == "mock"
     valid = WALLET_ADDRESS.fullmatch(address) if mock else gno.valid_address(address)
     if not valid:
@@ -82,3 +92,67 @@ def network_status(request):
 @require_safe
 def health(request):
     return JsonResponse({"status": "ok"})
+
+
+@require_GET
+def fee_estimate(request):
+    network_error = unsupported_network(request)
+    if network_error is not None:
+        return network_error
+    if request.GET.get("token", "GNOT") != "GNOT":
+        return api_error("unsupported_token", "Only native GNOT transfers are supported.", 400)
+    try:
+        return JsonResponse(send.fee_estimate())
+    except gno.DataUnavailable as exc:
+        return api_error("fee_unavailable", str(exc), 503)
+
+
+@require_GET
+def address_risk(request, address):
+    network_error = unsupported_network(request)
+    if network_error is not None:
+        return network_error
+    if not gno.valid_address(address):
+        return api_error("invalid_address", "Use a valid lowercase Gno.land wallet address.", 422)
+    return JsonResponse({
+        "address": address,
+        "network": settings.GNO_NETWORK,
+        "level": "review",
+        "reason": "Review advised. Address format is valid, but reputation data is unavailable.",
+        "checks": {"addressFormat": "passed", "reputation": "unavailable"},
+    })
+
+
+@require_GET
+def transaction_status(request, tx_hash):
+    network_error = unsupported_network(request)
+    if network_error is not None:
+        return network_error
+    digest = send.normalize_hash(tx_hash)
+    if digest is None:
+        return api_error("invalid_hash", "Use a 32-byte transaction hash in hex or base64.", 422)
+    try:
+        result = send.transaction_status(digest)
+    except gno.DataUnavailable as exc:
+        return api_error("transaction_status_unavailable", str(exc), 503)
+    return JsonResponse(result, status=404 if result["status"] == "unknown" else 200)
+
+
+@csrf_exempt
+@require_POST
+def create_review(request):
+    # Public stateless analysis of an unsigned proposal.
+    if request.content_type != "application/json":
+        return api_error("unsupported_media_type", "Use application/json.", 415)
+    body = request.read(8193)
+    if len(body) > 8192:
+        return api_error("request_too_large", "Limit proposal JSON to 8 KB.", 413)
+    try:
+        proposal = json.loads(body)
+    except (ValueError, RecursionError):
+        return api_error("invalid_json", "Provide a valid JSON object.", 400)
+    try:
+        result, status = reviews.review(proposal)
+    except reviews.InvalidProposal as exc:
+        return api_error("invalid_request", str(exc), 422)
+    return JsonResponse(result, status=status)

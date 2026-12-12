@@ -3,6 +3,10 @@ from django.urls import path
 from app import views
 
 urlpatterns = [
+    path("api/v1/reviews", views.create_review, name="create-review"),
+    path("fees", views.fee_estimate, name="fee-estimate"),
+    path("address/<str:address>/risk", views.address_risk, name="address-risk"),
+    path("tx/<path:tx_hash>", views.transaction_status, name="transaction-status"),
     path("health", views.health, name="health"),
     path("gno/network", views.network_status, name="gno-network"),
     path("wallet/<str:address>/tokens", views.tokens, name="wallet-tokens"),

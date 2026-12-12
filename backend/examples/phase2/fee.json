@@ -1,0 +1,9 @@
+{
+  "fee": "0.002",
+  "feeUsd": null,
+  "symbol": "GNOT",
+  "network": "onyx-1",
+  "gasWanted": 2000000,
+  "estimateType": "minimum_for_simple_transfer",
+  "source": "gno_rpc"
+}

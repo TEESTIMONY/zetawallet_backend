@@ -1,0 +1,55 @@
+{
+  "request_id": "00000000-0000-0000-0000-000000000001",
+  "proposal": {
+    "request_id": "00000000-0000-0000-0000-000000000001",
+    "network_id": "onyx-1",
+    "sender": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+    "call": {
+      "realm_path": "gno.land/r/gnoland/wugnot",
+      "function": "Deposit",
+      "args": [],
+      "attached_coins": [
+        {
+          "denom": "ugnot",
+          "amount": "1000"
+        }
+      ]
+    }
+  },
+  "review_status": "supported",
+  "network": {
+    "id": "onyx-1",
+    "verified": true,
+    "source": "gno_rpc"
+  },
+  "checks": [
+    {
+      "rule_id": "REALM_SIGNATURE",
+      "status": "passed",
+      "evidence": [
+        "call.realm_path",
+        "call.function",
+        "call.args"
+      ]
+    },
+    {
+      "rule_id": "ATTACHED_UGNOT",
+      "status": "passed",
+      "evidence": [
+        "call.attached_coins"
+      ]
+    }
+  ],
+  "cautions": [],
+  "unknowns": [
+    "Execution outcome",
+    "Actual fee",
+    "Sender's spendable balance"
+  ],
+  "catalog": {
+    "source": "curated",
+    "documentation": "https://docs.gno.land/users/interact-with-gnokey/#call",
+    "signatureSource": "vm/qfuncs"
+  },
+  "explanation": "This proposal attaches 1000 ugnot to Deposit. The documented action wraps the attached native GNOT into wugnot."
+}

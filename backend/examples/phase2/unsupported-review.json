@@ -1,0 +1,28 @@
+{
+  "request_id": "00000000-0000-0000-0000-000000000001",
+  "proposal": {
+    "request_id": "00000000-0000-0000-0000-000000000001",
+    "network_id": "onyx-1",
+    "sender": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+    "call": {
+      "realm_path": "gno.land/r/gnoland/wugnot",
+      "function": "Withdraw",
+      "args": [],
+      "attached_coins": [
+        {
+          "denom": "ugnot",
+          "amount": "1000"
+        }
+      ]
+    }
+  },
+  "review_status": "unsupported",
+  "network": {
+    "id": "onyx-1",
+    "verified": false
+  },
+  "checks": [],
+  "cautions": [],
+  "unknowns": [],
+  "explanation": "This network or Realm action is outside the review catalog."
+}
