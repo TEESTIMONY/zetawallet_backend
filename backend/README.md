@@ -109,8 +109,20 @@ All send reads accept `?network=gno` or `?network=onyx-1`. The connected wallet 
 | `GET /tx/{hash}?network=gno` | Accepts 32-byte hex or standard Base64. Percent-encode Base64 path characters, or use the hex form from wallet history. Returns `success` or `failed` when indexed. HTTP 404 with `status: "unknown"` means no indexed result exists. Show pending in the frontend only when the wallet has acknowledged submission. [Success JSON](examples/phase2/transaction-status.json), [unknown JSON](examples/phase2/unknown-transaction.json) |
 | `POST /api/v1/reviews` | Reviews one unsigned Onyx Realm action. Send a UUID `request_id`, `network_id: "onyx-1"`, `sender`, and a structured `call`. [Request](examples/phase2/review-request.json), [supported](examples/phase2/review.json), [unsupported](examples/phase2/unsupported-review.json) |
 
-The first reviewed action is `gno.land/r/gnoland/wugnot` → `Deposit`. Pass `args: []` and exactly one `attached_coins` entry with `denom: "ugnot"` and a positive integer string. The action wraps attached native GNOT into wugnot. The review references Gno's documentation and verifies the deployed function signature using `vm/qfuncs`. Its catalog is curated in the backend. A separate team-owned catalog Realm remains a later integration.
+The first reviewed action is `gno.land/r/gnoland/wugnot` → `Deposit`. Pass `args: []` and exactly one `attached_coins` entry with `denom: "ugnot"` and a positive integer string. The action wraps attached native GNOT into wugnot. The review references Gno's documentation and verifies the deployed function signature using `vm/qfuncs`. Without a deployed catalog configured, the review uses the backend's curated entry. The team-owned [catalog Realm source](../gno/review_catalog) and Django reader are included. Once the Realm is deployed on Onyx, set `ZETAWALLET_GNO_REVIEW_CATALOG_REALM` to its exact path. Django reads `vm/qrender` at `<realm>:deposit.json`, validates the action and payment fields, and returns its on-chain revision. A failure to verify a configured catalog returns 503.
 
 Preflight returns the reviewed proposal for an exact frontend comparison. Require a fresh review after any change. Only prompt a wallet for a supported review and use the wallet to check chain, account, fee, and the proposed call. Unsupported actions return 200 with `review_status: "unsupported"`. A malformed proposal returns 422. A live verification failure returns 503 with `review_status: "unavailable"`. Execution, spendable balance, and actual fees remain unverified by preflight.
 
 See [Gno gas fees](https://docs.gno.land/resources/gas-fees/) and [the documented wugnot Deposit example](https://docs.gno.land/users/interact-with-gnokey/#call).
+
+### Phase 2 wallet handoff
+
+Use `VITE_API_URL=https://zetawallet-backend.onrender.com` and an Adena account on `onyx-1`. For the demo, use faucet funds and a second test address you control.
+
+1. Submit a small native send in Adena, using `/address/{address}/risk` and `/fees` to populate the review screen. Treat a 503 as unavailable. Use Adena's proposed fee for the actual transaction.
+2. Poll `/tx/{hash}?network=gno` with the hash from the wallet until the status is `success` or `failed`. Start pending after Adena acknowledges submission. While pending, a 404 with `unknown` means the indexer has no result yet. Refresh both affected wallets after confirmation.
+3. Load [review-request.json](examples/phase2/review-request.json), replace the sender with the connected address, use a fresh UUID, and review the proposal. Send the unchanged proposal to Adena after user approval. Confirm the resulting hash through `/tx/{hash}`.
+4. Demonstrate that changing the amount or target requires a new review and that an unsupported, invalid, or unavailable review cannot continue to signing.
+5. Record the hashes, the UI outcome, and the catalog source and revision if the [team Realm](../gno/review_catalog/README.md) has been configured.
+
+Onyx faucet and explorer links are listed in the [Onyx endpoint registry](https://gno.land/r/moul/zones/v0:zone/onyx).

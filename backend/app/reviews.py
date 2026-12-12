@@ -55,6 +55,42 @@ def deposit_exported():
     return False
 
 
+def deposit_catalog():
+    catalog = {
+        "source": "curated",
+        "documentation": DOCUMENTATION,
+        "signatureSource": "vm/qfuncs",
+    }
+    realm = settings.GNO_REVIEW_CATALOG_REALM
+    if not realm:
+        return catalog
+
+    payload = gno.module_query("vm/qrender", f"{realm}:deposit.json")
+    try:
+        revision = payload["revision"]
+        entry = payload["entry"]
+        if (
+            not isinstance(revision, str) or not re.fullmatch(r"[1-9][0-9]{0,17}", revision)
+            or entry["realm_path"] != REALM_PATH
+            or entry["function"] != FUNCTION
+            or entry["arguments"] != []
+            or entry["payment"] != {"denom": "ugnot", "required": True, "minimum": "1"}
+            or not isinstance(entry["effect"], str)
+            or not 0 < len(entry["effect"]) <= 256
+            or entry["documentation"] != DOCUMENTATION
+        ):
+            raise ValueError("Catalog entry does not match the supported action")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise gno.DataUnavailable("Could not verify the on-chain catalog entry.") from exc
+    return {
+        **catalog,
+        "source": "on_chain",
+        "realm": realm,
+        "revision": revision,
+        "effect": entry["effect"],
+    }
+
+
 def review(proposal):
     call = validate(proposal)
     response = {
@@ -89,11 +125,12 @@ def review(proposal):
         network = gno.network_status()
         if network["status"] != "connected" or not deposit_exported():
             raise gno.DataUnavailable("Could not verify the Onyx network and Deposit signature.")
+        catalog = deposit_catalog()
     except gno.DataUnavailable:
         response.update(
             review_status="unavailable",
-            explanation="The live Onyx Realm signature could not be verified. Retry before signing.",
-            unknowns=["Live Realm signature"],
+            explanation="The live Onyx Realm review could not be verified. Retry before signing.",
+            unknowns=["Live Realm signature or catalog entry"],
         )
         return response, 503
     response.update(
@@ -103,7 +140,7 @@ def review(proposal):
             {"rule_id": "REALM_SIGNATURE", "status": "passed", "evidence": ["call.realm_path", "call.function", "call.args"]},
             {"rule_id": "ATTACHED_UGNOT", "status": "passed", "evidence": ["call.attached_coins"]},
         ],
-        catalog={"source": "curated", "documentation": DOCUMENTATION, "signatureSource": "vm/qfuncs"},
+        catalog=catalog,
         explanation=(
             f"This proposal attaches {amount} ugnot to Deposit. "
             "The documented action wraps the attached native GNOT into wugnot."

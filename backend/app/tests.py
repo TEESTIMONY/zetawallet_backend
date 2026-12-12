@@ -203,3 +203,29 @@ class PhaseTwoSendTests(SimpleTestCase):
         response = self.client.post("/api/v1/reviews", proposal, content_type="application/json")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["review_status"], "unavailable")
+
+    @override_settings(GNO_REVIEW_CATALOG_REALM="gno.land/r/zetawallet/review_catalog")
+    @patch("app.gno.module_query")
+    def test_catalog_requires_matching_target_and_payment(self, module_query):
+        from .reviews import DOCUMENTATION, deposit_catalog
+
+        module_query.return_value = {
+            "revision": "1",
+            "entry": {
+                "realm_path": "gno.land/r/gnoland/wugnot",
+                "function": "Deposit",
+                "arguments": [],
+                "payment": {"denom": "ugnot", "required": True, "minimum": "1"},
+                "effect": "Wraps the attached native GNOT into wugnot.",
+                "documentation": DOCUMENTATION,
+            },
+        }
+        result = deposit_catalog()
+        self.assertEqual(result["source"], "on_chain")
+        self.assertEqual(result["revision"], "1")
+        module_query.assert_called_once_with(
+            "vm/qrender", "gno.land/r/zetawallet/review_catalog:deposit.json"
+        )
+        module_query.return_value["entry"]["payment"]["denom"] = "other"
+        with self.assertRaises(DataUnavailable):
+            deposit_catalog()

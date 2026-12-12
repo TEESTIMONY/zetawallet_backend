@@ -52,3 +52,5 @@ GNO_RPC_URL = getenv("ZETAWALLET_GNO_RPC_URL", GNO_PUBLIC_RPC_URL).rstrip("/")
 GNO_INDEXER_URL = getenv(
     "ZETAWALLET_GNO_INDEXER_URL", "https://indexer.onyx.testnets.gno.land/graphql/query"
 )
+
+GNO_REVIEW_CATALOG_REALM = getenv("ZETAWALLET_GNO_REVIEW_CATALOG_REALM", "")
