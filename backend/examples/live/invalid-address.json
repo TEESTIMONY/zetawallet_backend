@@ -1,0 +1,12 @@
+{
+  "detail": [
+    {
+      "loc": [
+        "path",
+        "address"
+      ],
+      "msg": "Use a valid lowercase Gno.land wallet address.",
+      "type": "invalid_address"
+    }
+  ]
+}

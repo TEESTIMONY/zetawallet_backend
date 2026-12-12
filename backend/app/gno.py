@@ -1,0 +1,263 @@
+import base64
+import json
+import re
+from datetime import datetime, timezone
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from django.conf import settings
+
+COIN = re.compile(r"([0-9]+)([a-z][a-z0-9/]*)")
+BECH32_ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+GNO_ADDRESS = re.compile(rf"g1[{BECH32_ALPHABET}]{{38}}")
+BECH32_GENERATORS = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
+
+
+class DataUnavailable(Exception):
+    pass
+
+
+def valid_address(address):
+    if not GNO_ADDRESS.fullmatch(address):
+        return False
+    # HRP expansion for "g" followed by the data and checksum.
+    values = [ord("g") >> 5, 0, ord("g") & 31]
+    values.extend(BECH32_ALPHABET.index(char) for char in address[2:])
+    checksum = 1
+    for value in values:
+        top = checksum >> 25
+        checksum = ((checksum & 0x1FFFFFF) << 5) ^ value
+        for bit, generator in enumerate(BECH32_GENERATORS):
+            if (top >> bit) & 1:
+                checksum ^= generator
+    return checksum == 1
+
+
+def request_json(url, payload=None):
+    headers = {"Accept": "application/json"}
+    data = None
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(payload).encode()
+    try:
+        with urlopen(Request(url, data=data, headers=headers), timeout=5) as response:
+            result = json.loads(response.read(2_000_000))
+        if not isinstance(result, dict) or result.get("error") or result.get("errors"):
+            raise ValueError("Upstream returned an error")
+        return result
+    except (OSError, ValueError) as exc:
+        raise DataUnavailable("Wallet data provider is unavailable.") from exc
+
+
+def network_status():
+    response = {
+        "name": settings.GNO_NETWORK_NAME,
+        "rpc": settings.GNO_PUBLIC_RPC_URL,
+        "chainId": settings.GNO_NETWORK,
+        "status": "unreachable",
+        "latestBlock": None,
+    }
+    try:
+        status = request_json(f"{settings.GNO_RPC_URL}/status")["result"]
+        sync = status["sync_info"]
+        height = int(sync["latest_block_height"])
+        if (
+            status["node_info"]["network"] == settings.GNO_NETWORK
+            and sync["catching_up"] is False
+            and height > 0
+        ):
+            response.update(status="connected", latestBlock=height)
+    except (DataUnavailable, KeyError, TypeError, ValueError):
+        pass
+    return response
+
+
+def parse_coins(coins):
+    if not isinstance(coins, str):
+        raise ValueError("Invalid coin payload")
+    for coin in coins.split(",") if coins else ():
+        match = COIN.fullmatch(coin)
+        if not match:
+            raise ValueError("Invalid coin")
+        amount, denom = match.groups()
+        if denom == "ugnot":
+            whole, fractional = divmod(int(amount), 1_000_000)
+            amount = f"{whole}.{fractional:06d}".rstrip("0").rstrip(".")
+            yield {"symbol": "GNOT", "amount": amount}
+        else:
+            yield {"symbol": denom, "amount": amount}
+
+
+def balance(address):
+    path = urlencode({"path": json.dumps(f"bank/balances/{address}")})
+    payload = request_json(f"{settings.GNO_RPC_URL}/abci_query?{path}")
+    try:
+        response = payload["result"]["response"]["ResponseBase"]
+        if response["Error"] is not None:
+            raise ValueError("Bank query failed")
+        coins = json.loads(base64.b64decode(response["Data"], validate=True))
+        return list(parse_coins(coins))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise DataUnavailable("Could not read wallet balances.") from exc
+
+
+def wallet_response(address, source):
+    return {"address": address, "source": source, "network": settings.GNO_NETWORK}
+
+
+def tokens(address):
+    return {
+        **wallet_response(address, "gno_rpc"),
+        "tokens": [
+            {
+                "name": "Gno.land" if coin["symbol"] == "GNOT" else coin["symbol"],
+                "symbol": coin["symbol"],
+                "balance": coin["amount"],
+                "contract_address": None,
+                "contract": None,
+                "network": settings.GNO_NETWORK,
+                "decimals": 6 if coin["symbol"] == "GNOT" else None,
+                "color": "#5865F2" if coin["symbol"] == "GNOT" else None,
+                "logo": None,
+                "usd_price": None,
+                "usd_value": None,
+                "price_change_24h_pct": None,
+            }
+            for coin in balance(address)
+        ],
+        "availability": {"coverage": "bank_balances", "usd_pricing": "unavailable"},
+    }
+
+
+def portfolio(address):
+    return {
+        **wallet_response(address, "gno_rpc"),
+        "total_value_usd": None,
+        "as_of": datetime.now(timezone.utc).date().isoformat(),
+        "daily_snapshots": [],
+        "charts": {"last_7_days": [], "last_30_days": []},
+        "balances": balance(address),
+        "availability": {"usd_pricing": "unavailable", "usd_history": "unavailable"},
+    }
+
+
+HISTORY_BLOCKS = 10_000
+HISTORY_LIMIT = 50
+TRANSFER_QUERY = """
+query WalletTransfers($address: String!, $minimum: Int!, $maximum: Int!, $limit: Int!) {
+  getTransactions(
+    where: {
+      block_height: {gt: $minimum, lt: $maximum}
+      _or: [
+        {messages: {value: {BankMsgSend: {from_address: {eq: $address}}}}}
+        {messages: {value: {BankMsgSend: {to_address: {eq: $address}}}}}
+      ]
+    }
+    order: {heightAndIndex: DESC}
+    limit: $limit
+  ) {
+    hash
+    block_height
+    success
+    gas_fee { amount denom }
+    messages { value { ... on BankMsgSend { from_address to_address amount } } }
+  }
+}
+"""
+
+
+def indexer(query, variables=None):
+    return request_json(
+        settings.GNO_INDEXER_URL, {"query": query, "variables": variables or {}}
+    )["data"]
+
+
+def block_times(rows):
+    heights = {int(row["block_height"]) for row in rows}
+    if not heights:
+        return {}
+    filters = " ".join(f"{{height: {{eq: {height}}}}}" for height in sorted(heights))
+    query = """
+        { getBlocks(where: {_or: [%s]}, limit: %d) { height time chain_id } }
+    """ % (filters, len(heights))
+    blocks = indexer(query)["getBlocks"]
+    return {
+        block["height"]: block["time"]
+        for block in blocks
+        if block["chain_id"] == settings.GNO_NETWORK
+    }
+
+
+def transfers(address):
+    try:
+        tip = int(indexer("{ latestBlockHeight }")["latestBlockHeight"])
+        first = max(1, tip - HISTORY_BLOCKS + 1)
+        rows = indexer(
+            TRANSFER_QUERY,
+            {"address": address, "minimum": first - 1, "maximum": tip + 1, "limit": HISTORY_LIMIT},
+        )["getTransactions"]
+        times = block_times(rows)
+        entries = []
+        for row in rows:
+            digest = base64.b64decode(row["hash"], validate=True).hex().upper()
+            fee = row["gas_fee"]
+            fee_amount = next(parse_coins(f'{fee["amount"]}{fee["denom"]}')) if fee else None
+            for message_index, message in enumerate(row["messages"]):
+                value = message["value"]
+                if not value or address not in (value["from_address"], value["to_address"]):
+                    continue
+                for token in parse_coins(value["amount"]):
+                    entries.append({
+                        "hash": digest,
+                        "message_index": message_index,
+                        "type": "send" if value["from_address"] == address else "receive",
+                        "token": token,
+                        "received_token": None,
+                        "sender": value["from_address"],
+                        "recipient": value["to_address"],
+                        "network": settings.GNO_NETWORK,
+                        "status": "confirmed" if row["success"] else "failed",
+                        "timestamp": times[row["block_height"]],
+                        "gas_fee": fee_amount,
+                    })
+        coverage = {
+            "type": "bank_transfers",
+            "from_block": first,
+            "through_block": tip,
+            "transaction_limit": HISTORY_LIMIT,
+            "limit_reached": len(rows) == HISTORY_LIMIT,
+        }
+        return entries, coverage
+    except (KeyError, TypeError, ValueError, StopIteration) as exc:
+        raise DataUnavailable("Could not read indexed wallet transactions.") from exc
+
+
+def transactions(address):
+    entries, coverage = transfers(address)
+    return {
+        **wallet_response(address, "gno_indexer"),
+        "transactions": entries,
+        "coverage": coverage,
+    }
+
+
+def alerts(address):
+    entries, coverage = transfers(address)
+    alerts_by_hash = {}
+    for entry in entries:
+        if entry["type"] == "send" and entry["status"] == "failed":
+            alerts_by_hash.setdefault(entry["hash"], {
+                "type": "failed_transfer",
+                "severity": "low",
+                "token_symbol": entry["token"]["symbol"],
+                "contract_address": None,
+                "transaction_hash": entry["hash"],
+                "description": "An outgoing bank transfer failed on-chain.",
+                "recommended_action": "Review the transaction details before retrying.",
+                "detected_at": entry["timestamp"],
+            })
+    return {
+        **wallet_response(address, "gno_indexer"),
+        "alerts": list(alerts_by_hash.values()),
+        "coverage": {**coverage, "alert_types": ["failed_transfer"]},
+    }

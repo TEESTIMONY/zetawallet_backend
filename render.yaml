@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: zetawallet-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: gunicorn zetawallet.wsgi:application --bind "0.0.0.0:$PORT" --threads 4
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: ZETAWALLET_DEBUG
+        value: "0"
+      - key: ZETAWALLET_SECRET_KEY
+        generateValue: true
+      - key: ZETAWALLET_DATA_MODE
+        value: live
+      - key: ZETAWALLET_CORS_ORIGINS
+        value: "http://localhost:5173,https://zetawallet.vercel.app"

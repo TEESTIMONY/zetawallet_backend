@@ -1,0 +1,16 @@
+{
+  "address": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+  "source": "gno_indexer",
+  "network": "onyx-1",
+  "alerts": [],
+  "coverage": {
+    "type": "bank_transfers",
+    "from_block": 1743051,
+    "through_block": 1753050,
+    "transaction_limit": 50,
+    "limit_reached": false,
+    "alert_types": [
+      "failed_transfer"
+    ]
+  }
+}

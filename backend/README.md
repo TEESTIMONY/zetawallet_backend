@@ -1,0 +1,99 @@
+# ZetaWallet backend
+
+This Django API serves live Gno.land Onyx testnet data (`onyx-1`) by default. It uses the public RPC for bank balances and the transaction indexer for wallet activity. Mock mode is available for offline frontend development.
+
+## Run locally
+
+From the repository root, with Python 3.12+ and pip available:
+
+```bash
+cd backend
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python manage.py runserver
+```
+
+Fetch a sample from the running server:
+
+```bash
+curl http://127.0.0.1:8000/wallet/g1manfred47kzduec920z88wfr64ylksmdcedlf5/tokens
+```
+
+For local frontend integration, set this in the Vite project's `.env.local` and restart Vite:
+
+```dotenv
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+The backend allows browser requests from `http://localhost:3000`, `http://localhost:5173`, and `https://zetawallet.vercel.app` by default. Set `ZETAWALLET_CORS_ORIGINS` to override the list. When the Chrome extension has an ID, add its exact `chrome-extension://<id>` origin to that list. The hosted frontend will need a separately deployed HTTPS API URL for shared access.
+
+For deployment, set `ZETAWALLET_DEBUG=0`, `ZETAWALLET_SECRET_KEY`, and `ZETAWALLET_ALLOWED_HOSTS` (comma-separated hostnames). These endpoints require no database. If using another Gno network, configure `ZETAWALLET_GNO_NETWORK`, `ZETAWALLET_GNO_NETWORK_NAME`, `ZETAWALLET_GNO_PUBLIC_RPC_URL`, and `ZETAWALLET_GNO_INDEXER_URL` together. Set `ZETAWALLET_GNO_RPC_URL` separately for a server-only RPC URL. Only the public RPC setting is returned to clients.
+
+## Live frontend contract
+
+Use the connected wallet's lowercase Gno.land address. All four wallet routes accept `?network=gno` or `?network=onyx-1`. Omitting it selects the configured Gno network. Read `source` and `network` on successful wallet responses.
+
+| Outcome | HTTP | Sample JSON |
+| --- | --- | --- |
+| Unsupported network, including `ethereum` | 400 | [Unsupported network](examples/live/unsupported-network.json) |
+| Empty wallet balance | 200 | [Empty token list](examples/live/tokens-empty.json) |
+| Invalid wallet address | 422 | [Invalid address](examples/live/invalid-address.json) |
+| Wallet data provider failure | 503 | [Provider unavailable](examples/live/provider-unavailable.json) |
+| Healthy, synced Onyx RPC | 200 | [Network connected](examples/live/network.json) |
+| RPC unavailable, syncing, or serving a different chain | 503 | [Network unreachable](examples/live/network-unreachable.json) |
+
+`GET /gno/network` returns `name`, `rpc`, `chainId`, `status`, and `latestBlock`. Parse its JSON on both HTTP 200 and 503. `latestBlock` is an integer when connected and `null` when unreachable.
+
+| GET route | Live coverage | Verified JSON sample |
+| --- | --- | --- |
+| `/wallet/{address}/tokens` | Bank balances as exact strings. Native GNOT has `decimals: 6`, a UI color, and a null contract. `contract` aliases `contract_address`. Logo is nullable and verification is omitted when unknown. Realm-issued tokens are outside current coverage. USD price, value, and change fields are nullable and currently return `null`. | [JSON](examples/live/tokens.json) |
+| `/wallet/{address}/transactions` | Indexed sends and receives, newest first, up to 50 transactions from the latest 10,000 blocks. A transaction can produce multiple rows. Use hash, message index, and token symbol for row keys. Transactions include the block timestamp and transaction-level fee. Swap and pending coverage is unavailable. | [JSON](examples/live/transactions.json) |
+| `/wallet/{address}/portfolio` | Current live bank balances. USD totals return `null`, and USD snapshot and chart arrays are empty. Use the `availability` fields to show that valuation data is unavailable. | [JSON](examples/live/portfolio.json) |
+| `/wallet/{address}/alerts` | Failed outgoing bank transfers detected within the history window. Use `coverage` to distinguish this limited scan from unrestricted wallet monitoring. | [JSON](examples/live/alerts.json) |
+
+A missing USD value should display as unavailable. In transactions and alerts, an empty list means the API found no matching entries within the reported coverage. The backend uses no wallet credentials or signing flow.
+
+Network and RPC references are the [Gno.land network list](https://docs.gno.land/resources/gnoland-networks/) and [RPC documentation](https://docs.gno.land/resources/rpc-endpoints/).
+
+## Offline mock examples
+
+Start the server with `ZETAWALLET_DATA_MODE=mock python manage.py runserver` and use `DemoWallet01` as the address to reproduce these sample responses. Mock responses carry `source: "mock"` and showcase synthetic prices, chart points, and swaps.
+
+| GET route | Sample JSON |
+| --- | --- |
+| `/wallet/{address}/tokens` | [tokens.json](examples/tokens.json) |
+| `/wallet/{address}/transactions` | [transactions.json](examples/transactions.json) |
+| `/wallet/{address}/portfolio` | [portfolio.json](examples/portfolio.json) |
+| `/wallet/{address}/alerts` | [alerts.json](examples/alerts.json) |
+
+- **Addresses.** The mock API accepts 1–128 ASCII letters or digits. Invalid path values return HTTP 422 with a JSON field error. Chain-specific validation depends on the target network.
+- **Amounts and prices.** Balances, token amounts, gas fees, USD prices and values, and signed percentage changes are decimal strings. A native asset has a `null` contract address.
+- **Transactions.** Entries are newest first. `type` is `send`, `receive`, or `swap`. On a swap, `token` is the amount sent and `received_token` is the amount received. `gas_fee` is the transaction fee in the network's asset and can be `null` when unavailable.
+- **Portfolio.** `daily_snapshots` is the historical daily USD series. Both chart windows end on `as_of`, include that day, and run oldest to newest.
+- **Alerts.** Severity is `low`, `medium`, or `high`. Related token and contract fields are nullable. Timestamps use UTC.
+
+Run the local Phase 1 contract checks with `python manage.py test app` from `backend/`.
+
+## Deploy staging on Render
+
+The repository root contains [render.yaml](../render.yaml). It defines a free Python web service named `zetawallet-api` and sets its root directory to `backend`. Render generates the Django secret key and supplies the service hostname. The Blueprint enables live Onyx data and allows the local Vite and hosted Vercel frontend origins.
+
+1. Commit and push the backend, including the root `render.yaml`, to the team repository.
+2. In the [Render Dashboard](https://dashboard.render.com/), select **New > Blueprint**, connect the repository, and deploy the `zetawallet-api` service.
+3. Copy the service's HTTPS base URL from Render. Use this URL for the checks below and for the frontend's `VITE_API_URL`.
+
+Render probes `GET /health` for Django availability. `GET /gno/network` checks Onyx separately, so an RPC outage does not trigger an application restart.
+
+```bash
+API_URL=https://your-service.onrender.com
+WALLET_ADDRESS=g1manfred47kzduec920z88wfr64ylksmdcedlf5
+curl --fail-with-body "$API_URL/health"
+curl --fail-with-body "$API_URL/gno/network"
+for endpoint in tokens transactions portfolio alerts; do
+  curl --fail-with-body -i -H 'Origin: https://zetawallet.vercel.app' \
+    "$API_URL/wallet/$WALLET_ADDRESS/$endpoint?network=gno" || break
+done
+```
+
+Verify HTTP 200 on each route, `chainId: "onyx-1"` and `status: "connected"` on the network route, and `Access-Control-Allow-Origin: https://zetawallet.vercel.app` on each wallet response. The first request after an idle period may take longer on Render Free.

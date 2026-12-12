@@ -1,0 +1,280 @@
+{
+  "address": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+  "source": "gno_indexer",
+  "network": "onyx-1",
+  "transactions": [
+    {
+      "hash": "17787BD3854EDDA396D3CBCAB1041165486FD3D808F7687B6B8D28827FA5B7B6",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g14h2gg3epk9g5n3xyl0xehnky0tpcv53avgphfp",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T07:59:24.410869934Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "C0E2D92237AF4E83802F447196EB12118CC6B784A7AC477E839A58715105B5CE",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g12976448k2u0wf9s0323jxvlgqalndq2wn57ppz",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T06:15:54.433398934Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "94FB23985259FC862A67839D42C5BC601969C93A0E02884EAD5AF6943E645EC0",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1zmhh4zhujf62jp8kcd6mvk2t46mkhpk4snzcnp",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T04:21:53.26130378Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "C49320977E3913544B7C32425F6B9DD152493BC40D3458727CB6A3A7F2D07958",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g176nfw8ucuyrv7kpdzjqugx4zvuj8g2f8dwud5d",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T04:13:25.817362591Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "1A2EA783AB5C111484492CB81C8D0C21060E2FFD832109AC9181371591685023",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1z48m5ms9apzrnd4xld5sy92equn5ja883snu8c",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T03:09:47.9170673Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "C15C92E77562C1B833E3680B414F6B77D2E49764BA100D3B0A62C8BCE9232066",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1ut6uspuh73e02yauxpmyt8g3wwddaq8utagvm3",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T02:09:35.378307156Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "1C2E2EDA54A99689FEDBB92AD505EF5C70AE8CDC87C05D21A8E9CD11EEB9B819",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1x5cgx86c4ca54p6mmrcfe0gh4la8jtz5y2ws5s",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:59:15.218688427Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "9A04D28DEF41AD9795DAD9DAEEFE135CC5A8A4CCC68145A49631C0E675F876EB",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1zw3l97uvz6sxnqzku88va8ks3ywjpp0yanhgkl",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:48:48.651192518Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "9DE3A44DAF432FE21D2E7BF1BB362D53220D9B131DAC13305F29E2C4ABCDC62B",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1jr6ty874mnyrqs9pfkn9am8vyxzyz4wkw87w3m",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:48:45.219182739Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "3395B977BBD9CDEEED0F781C1CDE5961CBD32783FA248687EFFFB78318480EDF",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1f8qhs0w3dq5x9myafagw464s0warx99eapww7h",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:48:41.887685389Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "3A4B331A5C4B81253FBE7807F3B19736F5C43FA5F1CC038665731290D4605AE2",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1jrh0c6c6ef6j6ry4vta6ktk055yqml3unlp95j",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:48:38.525191726Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "F164A5BFD299AD0DF29370D70BB0D08CBFDF5A25F0C6431FC543920B9610C2BE",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g19zn4n4ckx5257cma20nhnywh0maugu3kqll90p",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:48:35.099970593Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "5802E1A448F1B2DB23AD430015A94DF40A469CB93A3C34200817A746937B2513",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1hfmstl8kw5ddgshuaq7qp33ufhxlrt97lf2kdw",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:48:31.741640561Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    },
+    {
+      "hash": "9AA02C56C020BF81373DB3BDFA8EA771874D94F317397FAE3E183CE157E88DD2",
+      "message_index": 0,
+      "type": "send",
+      "token": {
+        "symbol": "GNOT",
+        "amount": "50"
+      },
+      "received_token": null,
+      "sender": "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv",
+      "recipient": "g1mzj9h5w77u9nmxwrzsu9yf5yu65sw3ueqcdaqw",
+      "network": "onyx-1",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T23:09:29.124524876Z",
+      "gas_fee": {
+        "symbol": "GNOT",
+        "amount": "0.01"
+      }
+    }
+  ],
+  "coverage": {
+    "type": "bank_transfers",
+    "from_block": 1743050,
+    "through_block": 1753049,
+    "transaction_limit": 50,
+    "limit_reached": false
+  }
+}

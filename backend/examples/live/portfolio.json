@@ -1,0 +1,22 @@
+{
+  "address": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+  "source": "gno_rpc",
+  "network": "onyx-1",
+  "total_value_usd": null,
+  "as_of": "2026-12-10",
+  "daily_snapshots": [],
+  "charts": {
+    "last_7_days": [],
+    "last_30_days": []
+  },
+  "balances": [
+    {
+      "symbol": "GNOT",
+      "amount": "50087.851914"
+    }
+  ],
+  "availability": {
+    "usd_pricing": "unavailable",
+    "usd_history": "unavailable"
+  }
+}

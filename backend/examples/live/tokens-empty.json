@@ -1,0 +1,10 @@
+{
+  "address": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+  "source": "gno_rpc",
+  "network": "onyx-1",
+  "tokens": [],
+  "availability": {
+    "coverage": "bank_balances",
+    "usd_pricing": "unavailable"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "address": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+  "source": "unavailable",
+  "network": "onyx-1",
+  "error": {
+    "code": "wallet_data_unavailable",
+    "message": "Wallet data provider is unavailable."
+  }
+}

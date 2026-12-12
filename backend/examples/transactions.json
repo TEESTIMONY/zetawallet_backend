@@ -1,0 +1,60 @@
+{
+  "address": "DemoWallet01",
+  "source": "mock",
+  "transactions": [
+    {
+      "hash": "demo-tx-003",
+      "type": "swap",
+      "token": {
+        "symbol": "DCOIN",
+        "amount": "2.0"
+      },
+      "received_token": {
+        "symbol": "DTKN",
+        "amount": "20.0"
+      },
+      "sender": "DemoWallet01",
+      "recipient": "DemoSwapContract",
+      "network": "demo-network",
+      "status": "confirmed",
+      "timestamp": "2026-12-10T12:00:00Z",
+      "gas_fee": {
+        "symbol": "DCOIN",
+        "amount": "0.002"
+      }
+    },
+    {
+      "hash": "demo-tx-002",
+      "type": "receive",
+      "token": {
+        "symbol": "DTKN",
+        "amount": "100.0"
+      },
+      "received_token": null,
+      "sender": "DemoCounterparty",
+      "recipient": "DemoWallet01",
+      "network": "demo-network",
+      "status": "confirmed",
+      "timestamp": "2026-12-09T12:00:00Z",
+      "gas_fee": {
+        "symbol": "DCOIN",
+        "amount": "0.002"
+      }
+    },
+    {
+      "hash": "demo-tx-001",
+      "type": "send",
+      "token": {
+        "symbol": "DCOIN",
+        "amount": "1.0"
+      },
+      "received_token": null,
+      "sender": "DemoWallet01",
+      "recipient": "DemoCounterparty",
+      "network": "demo-network",
+      "status": "pending",
+      "timestamp": "2026-12-08T12:00:00Z",
+      "gas_fee": null
+    }
+  ]
+}

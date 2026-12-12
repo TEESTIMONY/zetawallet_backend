@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "unsupported_network",
+    "message": "This API supports the configured Gno.land network.",
+    "supportedNetworks": [
+      "gno"
+    ]
+  }
+}

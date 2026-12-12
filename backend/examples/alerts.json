@@ -1,0 +1,15 @@
+{
+  "address": "DemoWallet01",
+  "source": "mock",
+  "alerts": [
+    {
+      "type": "price_change",
+      "severity": "low",
+      "token_symbol": "DTKN",
+      "contract_address": "demo-token-contract",
+      "description": "Demo Token rose 3.50% over the last 24 hours.",
+      "recommended_action": "Review recent price activity.",
+      "detected_at": "2026-12-10T09:00:00Z"
+    }
+  ]
+}
