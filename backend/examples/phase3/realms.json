@@ -1,0 +1,24 @@
+{
+  "network": "onyx-1",
+  "callsAsOf": "2026-12-13T22:22:39.87642727Z",
+  "realms": [
+    {
+      "path": "gno.land/r/gnoland/wugnot",
+      "name": "Wrapped GNOT",
+      "description": "Wrap or unwrap native GNOT on Gno.land.",
+      "verified": true,
+      "functions": [
+        "Deposit",
+        "Withdraw",
+        "Render",
+        "TotalSupply",
+        "BalanceOf",
+        "Allowance",
+        "Transfer",
+        "Approve",
+        "TransferFrom"
+      ],
+      "calls24h": 18
+    }
+  ]
+}

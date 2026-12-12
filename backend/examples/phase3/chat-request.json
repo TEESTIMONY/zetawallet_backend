@@ -1,0 +1,14 @@
+{
+  "message": "Explain my latest transaction",
+  "history": [
+    {
+      "role": "assistant",
+      "text": "Hi! How can I help?"
+    }
+  ],
+  "context": {
+    "walletAddress": "g1ykut7qhdk6v5jf8ze9rn6hp3v8qmdpll8xfz2p",
+    "network": "gno",
+    "tokenBalances": []
+  }
+}

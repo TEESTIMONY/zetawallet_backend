@@ -1,0 +1,34 @@
+{
+  "text": "Incoming bank transfer of 166 GNOT on Onyx. Indexed status is confirmed.",
+  "actions": [
+    {
+      "type": "OPEN_TRANSACTIONS",
+      "label": "View transactions"
+    }
+  ],
+  "card": {
+    "title": "Latest indexed transfer",
+    "rows": [
+      {
+        "label": "Amount",
+        "value": "166 GNOT"
+      },
+      {
+        "label": "Status",
+        "value": "confirmed"
+      },
+      {
+        "label": "Hash",
+        "value": "79DDB5CF28F2C96385BB691FF27C9E10C41F677A443C2AF78326457FD7BD538B"
+      },
+      {
+        "label": "Time",
+        "value": "2026-12-13T22:04:18.235297392Z"
+      },
+      {
+        "label": "Fee",
+        "value": "0.025 GNOT"
+      }
+    ]
+  }
+}

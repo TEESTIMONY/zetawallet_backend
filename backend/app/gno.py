@@ -329,14 +329,16 @@ def block_times(rows):
     }
 
 
-def transfers(address):
+def transfers(address, limit=HISTORY_LIMIT):
     try:
         tip = int(indexer("{ latestBlockHeight }")["latestBlockHeight"])
         first = max(1, tip - HISTORY_BLOCKS + 1)
         rows = indexer(
             TRANSFER_QUERY,
-            {"address": address, "minimum": first - 1, "maximum": tip + 1, "limit": HISTORY_LIMIT},
+            {"address": address, "minimum": first - 1, "maximum": tip + 1, "limit": limit},
         )["getTransactions"]
+        if rows is None:
+            rows = []
         times = block_times(rows)
         entries = []
         for row in rows:
@@ -365,8 +367,8 @@ def transfers(address):
             "type": "bank_transfers",
             "from_block": first,
             "through_block": tip,
-            "transaction_limit": HISTORY_LIMIT,
-            "limit_reached": len(rows) == HISTORY_LIMIT,
+            "transaction_limit": limit,
+            "limit_reached": len(rows) == limit,
         }
         return entries, coverage
     except (KeyError, TypeError, ValueError, StopIteration) as exc:

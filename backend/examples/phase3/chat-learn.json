@@ -1,0 +1,9 @@
+{
+  "text": "Gno transactions declare a gas limit and a flat fee in ugnot. The network checks the fee against its current minimum gas price. Wallet simulation can estimate the gas needed for the exact call.\n\n[Source \u00b7 Gno gas fees](https://docs.gno.land/resources/gas-fees/)",
+  "actions": [
+    {
+      "type": "OPEN_LEARN",
+      "label": "Open Learn"
+    }
+  ]
+}

@@ -140,3 +140,33 @@ Use `VITE_API_URL=https://zetawallet-backend.onrender.com` and an Adena account 
 5. Record the hashes, the UI outcome, and the catalog source and revision if the [team Realm](../gno/review_catalog/README.md) has been configured.
 
 Onyx faucet and explorer links are listed in the [Onyx endpoint registry](https://gno.land/r/moul/zones/v0:zone/onyx).
+
+## Phase 3 AI chat and Realm discovery
+
+### POST /ai/chat
+
+Send `Content-Type: application/json`. The request takes `message` (up to 2,000 characters), optional `history` (up to 10 `user` or `assistant` messages with `text` up to 600 characters each), and optional `context` containing a public `walletAddress`, `network` (`gno` or `onyx-1`), and `tokenBalances`. The server verifies the address and reads wallet facts from its own sources. Client balances are ignored. Avoid sending any secrets in chat text or wallet context.
+
+Successful responses contain `text` and optionally `card` (`title` and `rows` of `label` and `value`), `actions`, and `followUps`. Render `text` as Markdown with raw HTML disabled and safe links. Display action buttons only for `OPEN_SEND`, `OPEN_ASSETS`, `OPEN_TRANSACTIONS`, `OPEN_APPROVALS`, and `OPEN_LEARN`. `OPEN_SEND` can prefill a native GNOT amount for a simple direct command. Every action only navigates. The endpoint returns one JSON response and does not stream.
+
+- [Request](examples/phase3/chat-request.json)
+- [Transaction response](examples/phase3/chat-transaction.json)
+- [Knowledge response](examples/phase3/chat-learn.json)
+- [Send navigation](examples/phase3/chat-navigation.json)
+
+Typical questions include wallet balances, the latest indexed bank transfer, gas fees, smart contracts, Gno.land, and DeFi. The knowledge base searches curated summaries from official Gno and Ethereum documentation. Wallet answers use the server's public RPC or indexer. The indexer window may omit older transfers, swaps, and Realm calls.
+
+For model-generated answers, set `OPENROUTER_API_KEY` in Render Environment for this service. The default model is `openai/gpt-4o-mini`, configurable via `ZETAWALLET_OPENROUTER_MODEL`. OpenRouter receives validated conversation text and selected reference summaries, without the structured wallet context. Common credential patterns are rejected. Wallet-specific reads and navigation are handled by Django. Without the key, Django still answers supported wallet and knowledge questions and greetings. It keeps no server-side chat history.
+
+| HTTP | Handling |
+| --- | --- |
+| 400, 413, 415, 422 | Correct the payload, size, content type or fields. |
+| 429 | Disable submission until the `Retry-After` duration has passed. |
+| 502 | Show that the model provider is unavailable and allow retry. |
+| 500 | Show a generic chat error and allow retry. |
+
+The in-memory defaults are 12 valid chat requests per remote address per minute and 100 model calls per UTC day per running process. Configure `ZETAWALLET_CHAT_REQUESTS_PER_MINUTE` and `ZETAWALLET_CHAT_PROVIDER_REQUESTS_PER_DAY` as needed. A reverse proxy can group multiple users under one address. Set a key-level spending limit in OpenRouter for a cap that survives restarts. Verified per-account limits require an authenticated account.
+
+### GET /gno/realms?network=gno
+
+Returns a curated directory beginning with Wrapped GNOT. Each entry has `path`, `name`, `description`, `verified`, `functions`, and `calls24h`. The configured team catalog is added when available. `verified` means the deployed functions were read through RPC. Display an unknown count when `calls24h` is null. A number counts indexed calls in the 24-hour window ending at `callsAsOf`. The backend leaves the count unavailable when it cannot establish the window or the query reaches its cap. [Sample JSON](examples/phase3/realms.json)

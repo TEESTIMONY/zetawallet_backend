@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 
 from django.conf import settings
@@ -6,8 +7,9 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from . import fixtures, gno, reviews, send
+from . import chat, fixtures, gno, realms, reviews, send
 
+logger = logging.getLogger(__name__)
 WALLET_ADDRESS = re.compile(r"[A-Za-z0-9]{1,128}")
 
 
@@ -161,3 +163,39 @@ def create_review(request):
     except reviews.InvalidProposal as exc:
         return api_error("invalid_request", str(exc), 422)
     return JsonResponse(result, status=status)
+
+
+@csrf_exempt
+@require_POST
+def ai_chat(request):
+    if request.content_type != "application/json":
+        return api_error("unsupported_media_type", "Use application/json.", 415)
+    body = request.read(16_385)
+    if len(body) > 16_384:
+        return api_error("request_too_large", "Limit chat JSON to 16 KB.", 413)
+    try:
+        data = json.loads(body)
+    except (ValueError, RecursionError):
+        return api_error("invalid_json", "Provide a valid JSON object.", 400)
+    try:
+        message, history, address = chat.validate(data)
+        return JsonResponse(chat.answer(message, history, address, request.META.get("REMOTE_ADDR") or "unknown"))
+    except chat.InvalidChat as exc:
+        return api_error("invalid_chat", str(exc), 422)
+    except chat.QuotaExceeded as exc:
+        result = api_error("chat_rate_limited", "Chat limit reached. Try again later.", 429)
+        result["Retry-After"] = str(exc.retry_after)
+        return result
+    except chat.ProviderUnavailable:
+        return api_error("chat_provider_unavailable", "The chat provider is unavailable. Retry shortly.", 502)
+    except Exception as exc:
+        logger.error("Chat processing failed (%s)", type(exc).__name__)
+        return api_error("chat_failed", "Could not process this chat request.", 500)
+
+
+@require_GET
+def realm_directory(request):
+    network_error = unsupported_network(request)
+    if network_error is not None:
+        return network_error
+    return JsonResponse(realms.directory())

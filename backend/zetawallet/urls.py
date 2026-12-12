@@ -3,6 +3,8 @@ from django.urls import path
 from app import views
 
 urlpatterns = [
+    path("ai/chat", views.ai_chat, name="ai-chat"),
+    path("gno/realms", views.realm_directory, name="gno-realms"),
     path("api/v1/reviews", views.create_review, name="create-review"),
     path("fees", views.fee_estimate, name="fee-estimate"),
     path("address/<str:address>/risk", views.address_risk, name="address-risk"),

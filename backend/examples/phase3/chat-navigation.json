@@ -1,0 +1,11 @@
+{
+  "text": "Use the Send screen to prepare a transfer. Your connected wallet handles approval.",
+  "actions": [
+    {
+      "type": "OPEN_SEND",
+      "label": "Open Send for 20 GNOT",
+      "token": "GNOT",
+      "amount": "20"
+    }
+  ]
+}
