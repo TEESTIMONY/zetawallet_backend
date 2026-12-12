@@ -66,6 +66,8 @@ def deposit_catalog():
         return catalog
 
     payload = gno.module_query("vm/qrender", f"{realm}:deposit.json")
+    if payload == {"error": "entry_not_found"}:
+        return None
     try:
         revision = payload["revision"]
         entry = payload["entry"]
@@ -133,6 +135,9 @@ def review(proposal):
             unknowns=["Live Realm signature or catalog entry"],
         )
         return response, 503
+    if catalog is None:
+        response["explanation"] = "This action is disabled in the on-chain review catalog."
+        return response, 200
     response.update(
         review_status="supported",
         network={"id": settings.GNO_NETWORK, "verified": True, "source": network["source"]},

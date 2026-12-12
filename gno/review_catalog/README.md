@@ -1,6 +1,6 @@
 # ZetaWallet Onyx review catalog
 
-This Realm publishes revision 1 of the `wugnot.Deposit` entry. It publishes the target, function, user arguments, ugnot payment rule, documented effect, and source. Entry revisions can be published under new Realm paths. The first version is immutable.
+This Realm publishes revision 1 of the `wugnot.Deposit` entry. It publishes the target, function, user arguments, ugnot payment rule, documented effect, and source. The deployer is the maintainer and can register or disable this predefined entry with `SetDepositEnabled`. Changing availability increments the published revision. Catalog metadata for the supported action is fixed in this package; publish a new versioned Realm path to change the action schema.
 
 ## Deploy with the team wallet
 

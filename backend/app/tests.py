@@ -229,3 +229,5 @@ class PhaseTwoSendTests(SimpleTestCase):
         module_query.return_value["entry"]["payment"]["denom"] = "other"
         with self.assertRaises(DataUnavailable):
             deposit_catalog()
+        module_query.return_value = {"error": "entry_not_found"}
+        self.assertIsNone(deposit_catalog())
