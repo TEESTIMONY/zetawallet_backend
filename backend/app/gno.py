@@ -148,16 +148,41 @@ def module_query(query_path, data=None):
         raise DataUnavailable("Could not read Gno module data.") from exc
 
 
-def balance(address):
+def spendable_account(address):
     try:
-        return list(parse_coins(module_query(f"bank/balances/{address}")))
+        account = module_query(f"bank/spendable/{address}")
+        # The coins field is total holdings. The spendable field excludes locks.
+        return account, list(parse_coins(account["coins"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise DataUnavailable("Could not read wallet balances.") from exc
+
+
+def balance(address):
+    account = None
+    try:
+        coins = list(parse_coins(module_query(f"bank/balances/{address}")))
     except (DataUnavailable, ValueError):
-        # The spendable query also returns total holdings in its coins field.
-        try:
-            account = module_query(f"bank/spendable/{address}")
-            return list(parse_coins(account["coins"]))
-        except (KeyError, TypeError, ValueError) as exc:
-            raise DataUnavailable("Could not read wallet balances.") from exc
+        account, coins = spendable_account(address)
+    if coins:
+        return coins
+
+    activity = balance_activity(address)
+    receipt = activity["latest_incoming_transfer"] if activity is not None else None
+    if receipt is None:
+        return coins
+
+    # An empty bank/balances response carries no block timestamp. If there is
+    # an indexed receipt, confirm a bank view newer than that receipt first.
+    if account is None:
+        account, coins = spendable_account(address)
+    try:
+        receipt_time = datetime.fromisoformat(receipt["timestamp"]).timestamp()
+        block_time = int(account["block_time"])
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise DataUnavailable("Could not verify the bank view against recent activity.") from exc
+    if block_time <= receipt_time:
+        raise DataUnavailable("The bank view has not caught up to the indexed receipt.")
+    return coins
 
 
 def balance_snapshot(address):

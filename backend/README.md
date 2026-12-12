@@ -64,7 +64,7 @@ Both `/tokens` and `/portfolio` try the Onyx bank balance query and fall back to
 | 200 | `last_verified` | Display the amount as last verified, with the UTC `balance_verified_at` timestamp. The backend retains a successful read for up to five minutes in its running process. |
 | 503 | `unavailable` | Show balance unavailable and offer Retry. When present, `indexed_activity.latest_incoming_transfer` is a confirmed receipt for the activity view. Its amount does not establish current holdings. |
 
-The existing `error.code: "wallet_data_unavailable"` is preserved on 503. The indexer exposes transaction history and supply, so it can confirm a receipt without supplying a wallet balance. A successful empty holdings list indicates the bank reported no holdings. The in-memory snapshot can be lost during a Render restart or cold start.
+The existing `error.code: "wallet_data_unavailable"` is preserved on 503. The indexer exposes transaction history and supply, so it can confirm a receipt without supplying a wallet balance. A successful empty holdings list indicates the bank reported no holdings. If the indexer has a confirmed receipt, Django requires a bank view newer than that receipt before reporting empty holdings. The in-memory snapshot can be lost during a Render restart or cold start.
 
 Network and RPC references are the [Gno.land network list](https://docs.gno.land/resources/gnoland-networks/) and [RPC documentation](https://docs.gno.land/resources/rpc-endpoints/).
 

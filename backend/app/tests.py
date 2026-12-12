@@ -282,3 +282,24 @@ class BalanceFallbackTests(SimpleTestCase):
                 self.assertNotIn("balances", payload)
                 self.assertNotIn("tokens", payload)
         transfers.assert_called_once_with(ADDRESS)
+
+    @patch("app.gno.balance_activity")
+    @patch("app.gno.module_query")
+    def test_empty_bank_view_must_be_newer_than_indexed_receipt(self, query, activity):
+        activity.return_value = {
+            "source": "gno_indexer",
+            "latest_incoming_transfer": {
+                "timestamp": "2026-12-10T12:00:00.5Z",
+                "token": {"symbol": "GNOT", "amount": "100"},
+            },
+        }
+        receipt_time = int(datetime(2026, 12, 10, 12, tzinfo=timezone.utc).timestamp())
+        for delta, expected in ((0, 503), (2, 200)):
+            with self.subTest(delta=delta):
+                query.side_effect = ["", {"coins": "", "block_time": str(receipt_time + delta)}]
+                response = self.client.get(f"/wallet/{ADDRESS}/tokens")
+                self.assertEqual(response.status_code, expected)
+                if expected == 503:
+                    self.assertNotIn("tokens", response.json())
+                else:
+                    self.assertEqual(response.json()["tokens"], [])
