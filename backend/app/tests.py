@@ -231,3 +231,54 @@ class PhaseTwoSendTests(SimpleTestCase):
             deposit_catalog()
         module_query.return_value = {"error": "entry_not_found"}
         self.assertIsNone(deposit_catalog())
+
+
+@override_settings(WALLET_DATA_MODE="live", GNO_NETWORK="onyx-1")
+class BalanceFallbackTests(SimpleTestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    @patch("app.gno.module_query")
+    def test_spendable_fallback_returns_total_holdings(self, query):
+        query.side_effect = [
+            DataUnavailable("Primary bank query unavailable"),
+            {"coins": "100000000ugnot", "spendable": "90000000ugnot"},
+        ]
+        response = self.client.get(f"/wallet/{ADDRESS}/tokens")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["tokens"][0]["balance"], "100")
+        self.assertEqual(response.json()["availability"]["balance"], "current")
+
+    @patch("app.gno.balance")
+    def test_tokens_and_portfolio_share_the_last_verified_snapshot(self, balance):
+        balance.side_effect = [[{"symbol": "GNOT", "amount": "100"}], DataUnavailable("RPC down")]
+        first = self.client.get(f"/wallet/{ADDRESS}/tokens").json()
+        cached = self.client.get(f"/wallet/{ADDRESS}/portfolio")
+        self.assertEqual(cached.status_code, 200)
+        self.assertEqual(cached.json()["source"], "gno_rpc_cache")
+        self.assertEqual(cached.json()["availability"]["balance"], "last_verified")
+        self.assertEqual(cached.json()["balances"], [{"symbol": "GNOT", "amount": "100"}])
+        self.assertEqual(cached.json()["balance_verified_at"], first["balance_verified_at"])
+
+    @patch("app.gno.balance", side_effect=DataUnavailable("RPC down"))
+    @patch("app.gno.transfers")
+    def test_indexer_receipt_is_kept_separate_from_an_unknown_balance(self, transfers, balance):
+        receipt = {
+            "type": "receive",
+            "status": "confirmed",
+            "token": {"symbol": "GNOT", "amount": "100"},
+        }
+        transfers.return_value = ([receipt], {"type": "bank_transfers"})
+        for endpoint in ("tokens", "portfolio"):
+            with self.subTest(endpoint=endpoint):
+                response = self.client.get(f"/wallet/{ADDRESS}/{endpoint}")
+                payload = response.json()
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(payload["availability"]["balance"], "unavailable")
+                self.assertEqual(payload["indexed_activity"]["latest_incoming_transfer"], receipt)
+                self.assertNotIn("balances", payload)
+                self.assertNotIn("tokens", payload)
+        transfers.assert_called_once_with(ADDRESS)

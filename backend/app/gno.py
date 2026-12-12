@@ -6,11 +6,14 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.core.cache import cache
 
 COIN = re.compile(r"([0-9]+)([a-z][a-z0-9/]*)")
 BECH32_ALPHABET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 GNO_ADDRESS = re.compile(rf"g1[{BECH32_ALPHABET}]{{38}}")
 MAX_INDEXED_BLOCK_AGE_SECONDS = 120
+BALANCE_SNAPSHOT_SECONDS = 300
+BALANCE_ACTIVITY_CACHE_SECONDS = 30
 BECH32_GENERATORS = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
 
 
@@ -148,8 +151,58 @@ def module_query(query_path, data=None):
 def balance(address):
     try:
         return list(parse_coins(module_query(f"bank/balances/{address}")))
-    except ValueError as exc:
-        raise DataUnavailable("Could not read wallet balances.") from exc
+    except (DataUnavailable, ValueError):
+        # The spendable query also returns total holdings in its coins field.
+        try:
+            account = module_query(f"bank/spendable/{address}")
+            return list(parse_coins(account["coins"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise DataUnavailable("Could not read wallet balances.") from exc
+
+
+def balance_snapshot(address):
+    key = f"gno:wallet-balance:{settings.GNO_NETWORK}:{address}"
+    try:
+        coins = balance(address)
+    except DataUnavailable:
+        saved = cache.get(key)
+        if saved is None:
+            raise
+        return {**saved, "status": "last_verified", "source": "gno_rpc_cache"}
+
+    snapshot = {
+        "coins": coins,
+        "verified_at": datetime.now(timezone.utc).isoformat(),
+        "status": "current",
+        "source": "gno_rpc",
+    }
+    cache.set(key, snapshot, timeout=BALANCE_SNAPSHOT_SECONDS)
+    return snapshot
+
+
+def balance_activity(address):
+    key = f"gno:balance-activity:{settings.GNO_NETWORK}:{address}"
+    saved = cache.get(key)
+    if saved is not None:
+        return saved
+    try:
+        entries, coverage = transfers(address)
+    except DataUnavailable:
+        return None
+    latest = next(
+        (
+            entry for entry in entries
+            if entry["type"] == "receive" and entry["status"] == "confirmed"
+        ),
+        None,
+    )
+    activity = {
+        "source": "gno_indexer",
+        "latest_incoming_transfer": latest,
+        "coverage": coverage,
+    }
+    cache.set(key, activity, timeout=BALANCE_ACTIVITY_CACHE_SECONDS)
+    return activity
 
 
 def wallet_response(address, source):
@@ -157,8 +210,10 @@ def wallet_response(address, source):
 
 
 def tokens(address):
+    snapshot = balance_snapshot(address)
     return {
-        **wallet_response(address, "gno_rpc"),
+        **wallet_response(address, snapshot["source"]),
+        "balance_verified_at": snapshot["verified_at"],
         "tokens": [
             {
                 "name": "Gno.land" if coin["symbol"] == "GNOT" else coin["symbol"],
@@ -174,21 +229,31 @@ def tokens(address):
                 "usd_value": None,
                 "price_change_24h_pct": None,
             }
-            for coin in balance(address)
+            for coin in snapshot["coins"]
         ],
-        "availability": {"coverage": "bank_balances", "usd_pricing": "unavailable"},
+        "availability": {
+            "coverage": "bank_balances",
+            "balance": snapshot["status"],
+            "usd_pricing": "unavailable",
+        },
     }
 
 
 def portfolio(address):
+    snapshot = balance_snapshot(address)
     return {
-        **wallet_response(address, "gno_rpc"),
+        **wallet_response(address, snapshot["source"]),
+        "balance_verified_at": snapshot["verified_at"],
         "total_value_usd": None,
-        "as_of": datetime.now(timezone.utc).date().isoformat(),
+        "as_of": snapshot["verified_at"][:10],
         "daily_snapshots": [],
         "charts": {"last_7_days": [], "last_30_days": []},
-        "balances": balance(address),
-        "availability": {"usd_pricing": "unavailable", "usd_history": "unavailable"},
+        "balances": snapshot["coins"],
+        "availability": {
+            "balance": snapshot["status"],
+            "usd_pricing": "unavailable",
+            "usd_history": "unavailable",
+        },
     }
 
 

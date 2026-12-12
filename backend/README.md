@@ -54,6 +54,18 @@ Use the connected wallet's lowercase Gno.land address. All four wallet routes ac
 
 A missing USD value should display as unavailable. In transactions and alerts, an empty list means the API found no matching entries within the reported coverage. The backend uses no wallet credentials or signing flow.
 
+### Balance availability
+
+Both `/tokens` and `/portfolio` try the Onyx bank balance query and fall back to the total holdings field of the bank spendable query. Interpret `availability.balance` as follows:
+
+| HTTP | Balance state | Frontend handling |
+| --- | --- | --- |
+| 200 | `current` | Display the chain-reported total. The total can include locked funds. Let the wallet verify spendability before sending. |
+| 200 | `last_verified` | Display the amount as last verified, with the UTC `balance_verified_at` timestamp. The backend retains a successful read for up to five minutes in its running process. |
+| 503 | `unavailable` | Show balance unavailable and offer Retry. When present, `indexed_activity.latest_incoming_transfer` is a confirmed receipt for the activity view. Its amount does not establish current holdings. |
+
+The existing `error.code: "wallet_data_unavailable"` is preserved on 503. The indexer exposes transaction history and supply, so it can confirm a receipt without supplying a wallet balance. A successful empty holdings list indicates the bank reported no holdings. The in-memory snapshot can be lost during a Render restart or cold start.
+
 Network and RPC references are the [Gno.land network list](https://docs.gno.land/resources/gnoland-networks/) and [RPC documentation](https://docs.gno.land/resources/rpc-endpoints/).
 
 ## Offline mock examples

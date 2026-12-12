@@ -57,6 +57,11 @@ def wallet_response(request, address, endpoint):
     except gno.DataUnavailable as exc:
         response = gno.wallet_response(address, "unavailable")
         response["error"] = {"code": "wallet_data_unavailable", "message": str(exc)}
+        if endpoint in {"tokens", "portfolio"}:
+            response["availability"] = {"balance": "unavailable"}
+            activity = gno.balance_activity(address)
+            if activity is not None:
+                response["indexed_activity"] = activity
         return JsonResponse(response, status=503)
 
 
