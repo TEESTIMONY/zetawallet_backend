@@ -3,11 +3,11 @@
     {
       "name": "Wrapped GNOT",
       "symbol": "wugnot",
-      "balance": "0.001",
+      "balance": "1000",
       "contract_address": "gno.land/r/gnoland/wugnot",
       "contract": "gno.land/r/gnoland/wugnot",
       "network": "onyx-1",
-      "decimals": 6,
+      "decimals": 0,
       "color": null,
       "verified": true,
       "logo": null,

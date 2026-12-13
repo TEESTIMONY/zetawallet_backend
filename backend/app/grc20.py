@@ -8,7 +8,7 @@ from django.conf import settings
 from . import gno, reviews
 
 WUGNOT = "wugnot"
-DECIMALS = 6
+DECIMALS = 0
 APPROVAL_BLOCKS = 50_000
 APPROVAL_TX_LIMIT = 25
 MAX_SPENDERS = 8
@@ -53,11 +53,6 @@ def realm_amount(function, *addresses):
         raise gno.DataUnavailable("Could not verify the Wrapped GNOT amount.") from exc
 
 
-def display_amount(base_units):
-    whole, fraction = divmod(base_units, 10**DECIMALS)
-    return f"{whole}.{fraction:06d}".rstrip("0").rstrip(".")
-
-
 def add_wrapped_balance(result, address):
     try:
         base_units = realm_amount("BalanceOf", address)
@@ -69,7 +64,7 @@ def add_wrapped_balance(result, address):
         result["tokens"].append({
             "name": "Wrapped GNOT",
             "symbol": WUGNOT,
-            "balance": display_amount(base_units),
+            "balance": str(base_units),
             "contract_address": reviews.REALM_PATH,
             "contract": reviews.REALM_PATH,
             "network": settings.GNO_NETWORK,
@@ -164,7 +159,7 @@ def approvals(address):
             "spender": spender,
             "spenderName": None,
             "verified": False,
-            "amount": display_amount(value),
+            "amount": str(value),
             "unlimited": False,
             "grantedAt": times.get(height),
             "lastUsed": None,

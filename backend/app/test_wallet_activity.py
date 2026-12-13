@@ -61,7 +61,7 @@ class WalletActivityTests(SimpleTestCase):
         response = self.client.get(path)
         self.assertEqual(response.status_code, 200)
         item = response.json()["approvals"][0]
-        self.assertEqual(item["amount"], "1")
+        self.assertEqual(item["amount"], "1000000")
         self.assertEqual(item["spender"], SPENDER)
         self.assertEqual(item["tokenContract"], "gno.land/r/gnoland/wugnot")
         self.assertEqual(self.client.get(path).json()["approvals"], [])
@@ -73,3 +73,10 @@ class WalletActivityTests(SimpleTestCase):
         response = self.client.get(f"/wallet/{ADDRESS}/approvals")
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("approvals", response.json())
+
+    @patch("app.grc20.realm_amount", return_value=1234567)
+    def test_wrapped_gnot_metadata_preserves_zero_decimal_contract_units(self, amount):
+        result = grc20.add_wrapped_balance({"tokens": [], "availability": {}}, ADDRESS)
+        token = result["tokens"][0]
+        self.assertEqual(token["decimals"], 0)
+        self.assertEqual(token["balance"], "1234567")
