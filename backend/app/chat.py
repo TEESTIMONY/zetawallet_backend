@@ -47,7 +47,8 @@ class QuotaExceeded(Exception):
 
 
 class ProviderUnavailable(Exception):
-    pass
+    def __init__(self, reason="request_failed"):
+        self.reason = reason
 
 
 def quota(key, limit, seconds):
@@ -184,16 +185,24 @@ def provider_answer(message, history, articles):
             result = json.loads(reply.read(64_000))
         text = result["choices"][0]["message"]["content"]
         if not isinstance(text, str) or not text.strip() or len(text) > 4000:
-            raise ValueError("Invalid model response")
+            raise ProviderUnavailable("empty_or_invalid_answer")
         if UNSAFE_OUTPUT.search(text) or CREDENTIAL.search(text):
-            raise ValueError("Model response did not pass policy checks")
+            raise ProviderUnavailable("answer_filtered")
         return text.strip()
     except HTTPError as exc:
         if exc.code == 429:
             raise QuotaExceeded(60) from None
-        raise ProviderUnavailable from None
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
-        raise ProviderUnavailable from None
+        reason = {
+            401: "provider_authentication_failed",
+            402: "provider_credits_required",
+            403: "provider_access_denied",
+            404: "provider_model_unavailable",
+        }.get(exc.code, f"provider_http_{exc.code}")
+        raise ProviderUnavailable(reason) from None
+    except (TimeoutError, OSError):
+        raise ProviderUnavailable("provider_connection_failed") from None
+    except (ValueError, TypeError, KeyError, IndexError):
+        raise ProviderUnavailable("empty_or_invalid_answer") from None
 
 
 def answer(message, history, address, client_ip):

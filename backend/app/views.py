@@ -186,8 +186,14 @@ def ai_chat(request):
         result = api_error("chat_rate_limited", "Chat limit reached. Try again later.", 429)
         result["Retry-After"] = str(exc.retry_after)
         return result
-    except chat.ProviderUnavailable:
-        return api_error("chat_provider_unavailable", "The chat provider is unavailable. Retry shortly.", 502)
+    except chat.ProviderUnavailable as exc:
+        logger.warning("Chat provider unavailable (%s)", exc.reason)
+        return api_error(
+            "chat_provider_unavailable",
+            "The chat provider is unavailable. Retry shortly.",
+            502,
+            reason=exc.reason,
+        )
     except Exception as exc:
         logger.error("Chat processing failed (%s)", type(exc).__name__)
         return api_error("chat_failed", "Could not process this chat request.", 500)
