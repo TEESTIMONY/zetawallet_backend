@@ -176,6 +176,9 @@ def provider_answer(message, history, articles):
         "max_tokens": 400,
         "stream": False,
     }
+    if settings.OPENROUTER_MODEL == "meta/muse-ember-1.1:free":
+        body["reasoning"] = {"effort": "minimal", "exclude": True}
+        body["max_tokens"] = 1024
     if settings.OPENROUTER_PROVIDER:
         body["provider"] = {"only": [settings.OPENROUTER_PROVIDER]}
     req = Request(PROVIDER_URL, data=json.dumps(body).encode(), headers={
@@ -183,7 +186,7 @@ def provider_answer(message, history, articles):
         "Content-Type": "application/json",
     })
     try:
-        with urlopen(req, timeout=5) as reply:
+        with urlopen(req, timeout=8) as reply:
             result = json.loads(reply.read(64_000))
         text = result["choices"][0]["message"]["content"]
         if not isinstance(text, str) or not text.strip() or len(text) > 4000:
