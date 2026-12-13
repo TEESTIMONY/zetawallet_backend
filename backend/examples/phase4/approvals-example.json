@@ -1,0 +1,30 @@
+{
+  "address": "g1manfred47kzduec920z88wfr64ylksmdcedlf5",
+  "source": "gno_indexer_rpc",
+  "network": "onyx-1",
+  "approvals": [
+    {
+      "id": "wugnot:g1t8yrksdm32y64qltyfsccj4xxw53dm7elmvwdh",
+      "token": "wugnot",
+      "tokenContract": "gno.land/r/gnoland/wugnot",
+      "spender": "g1t8yrksdm32y64qltyfsccj4xxw53dm7elmvwdh",
+      "spenderName": null,
+      "verified": false,
+      "amount": "1.25",
+      "unlimited": false,
+      "grantedAt": "2026-12-13T12:00:00Z",
+      "lastUsed": null,
+      "network": "onyx-1",
+      "risk": {
+        "level": "review",
+        "note": "Review advised. Spender reputation is unverified."
+      }
+    }
+  ],
+  "coverage": {
+    "type": "recent_direct_wugnot_approvals",
+    "from_block": 100,
+    "through_block": 200,
+    "limit_reached": false
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "address": "DemoWallet01",
+  "source": "mock",
+  "notifications": [
+    {
+      "id": "demo-tx-003:0:DCOIN",
+      "kind": "success",
+      "title": "Swap confirmed",
+      "detail": "2.0 DCOIN \u00b7 demo-network",
+      "time": "2026-12-10T12:00:00Z",
+      "read": false,
+      "transactionHash": "demo-tx-003"
+    },
+    {
+      "id": "demo-tx-002:0:DTKN",
+      "kind": "success",
+      "title": "Transfer received",
+      "detail": "100.0 DTKN \u00b7 demo-network",
+      "time": "2026-12-09T12:00:00Z",
+      "read": false,
+      "transactionHash": "demo-tx-002"
+    },
+    {
+      "id": "demo-tx-001:0:DCOIN",
+      "kind": "pending",
+      "title": "Transfer pending",
+      "detail": "1.0 DCOIN is awaiting confirmation.",
+      "time": "2026-12-08T12:00:00Z",
+      "read": false,
+      "transactionHash": "demo-tx-001"
+    }
+  ]
+}

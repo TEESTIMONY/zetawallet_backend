@@ -197,6 +197,9 @@ class PhaseTwoSendTests(SimpleTestCase):
         invalid["call"]["attached_coins"][0]["amount"] = 1000
         response = self.client.post("/api/v1/reviews", invalid, content_type="application/json")
         self.assertEqual(response.status_code, 422)
+        invalid["call"]["attached_coins"][0]["amount"] = "999"
+        response = self.client.post("/api/v1/reviews", invalid, content_type="application/json")
+        self.assertEqual(response.status_code, 422)
         module_query.assert_called_once()
 
         module_query.return_value = []
@@ -215,7 +218,7 @@ class PhaseTwoSendTests(SimpleTestCase):
                 "realm_path": "gno.land/r/gnoland/wugnot",
                 "function": "Deposit",
                 "arguments": [],
-                "payment": {"denom": "ugnot", "required": True, "minimum": "1"},
+                "payment": {"denom": "ugnot", "required": True, "minimum": "1000"},
                 "effect": "Wraps the attached native GNOT into wugnot.",
                 "documentation": DOCUMENTATION,
             },

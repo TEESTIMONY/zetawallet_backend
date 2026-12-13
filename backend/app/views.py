@@ -7,7 +7,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from . import chat, fixtures, gno, realms, reviews, send
+from . import chat, fixtures, gno, grc20, realms, reviews, send, wallet_activity
 
 logger = logging.getLogger(__name__)
 WALLET_ADDRESS = re.compile(r"[A-Za-z0-9]{1,128}")
@@ -50,12 +50,26 @@ def wallet_response(request, address, endpoint):
             },
             status=422,
         )
-    if mock:
+    activity_views = {
+        "notifications": wallet_activity.notifications,
+        "security_activity": wallet_activity.security_activity,
+    }
+    activity_view = activity_views.get(endpoint)
+    if mock and endpoint == "approvals":
+        return JsonResponse({"address": address, "source": "mock", "approvals": []})
+    if mock and activity_view is None:
         return JsonResponse(getattr(fixtures, endpoint)(address))
-    if settings.WALLET_DATA_MODE != "live":
+    if not mock and settings.WALLET_DATA_MODE != "live":
         return JsonResponse({"error": {"code": "wallet_data_not_configured"}}, status=503)
     try:
-        return JsonResponse(getattr(gno, endpoint)(address))
+        if activity_view is not None:
+            return JsonResponse(activity_view(address, mock=mock))
+        if endpoint == "approvals":
+            return JsonResponse(grc20.approvals(address))
+        result = getattr(gno, endpoint)(address)
+        if endpoint == "tokens" and request.GET.get("include") == "grc20":
+            grc20.add_wrapped_balance(result, address)
+        return JsonResponse(result)
     except gno.DataUnavailable as exc:
         response = gno.wallet_response(address, "unavailable")
         response["error"] = {"code": "wallet_data_unavailable", "message": str(exc)}
@@ -206,3 +220,18 @@ def realm_directory(request):
     if network_error is not None:
         return network_error
     return JsonResponse(realms.directory())
+
+
+@require_GET
+def notifications(request, address):
+    return wallet_response(request, address, "notifications")
+
+
+@require_GET
+def security_activity(request, address):
+    return wallet_response(request, address, "security_activity")
+
+
+@require_GET
+def approvals(request, address):
+    return wallet_response(request, address, "approvals")

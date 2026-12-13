@@ -27,7 +27,7 @@ const depositEntry = `{
     "realm_path": "gno.land/r/gnoland/wugnot",
     "function": "Deposit",
     "arguments": [],
-    "payment": {"denom": "ugnot", "required": true, "minimum": "1"},
+    "payment": {"denom": "ugnot", "required": true, "minimum": "1000"},
     "effect": "Wraps the attached native GNOT into wugnot.",
     "documentation": "https://docs.gno.land/users/interact-with-gnokey/#call"
 }`

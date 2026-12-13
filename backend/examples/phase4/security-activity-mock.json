@@ -1,0 +1,11 @@
+{
+  "address": "DemoWallet01",
+  "source": "mock",
+  "security_activity": [
+    {
+      "id": "price_change:2026-12-10T09:00:00Z",
+      "text": "Demo Token rose 3.50% over the last 24 hours.",
+      "time": "2026-12-10T09:00:00Z"
+    }
+  ]
+}

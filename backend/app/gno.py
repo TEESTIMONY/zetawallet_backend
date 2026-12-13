@@ -395,7 +395,8 @@ def alerts(address):
                 "token_symbol": entry["token"]["symbol"],
                 "contract_address": None,
                 "transaction_hash": entry["hash"],
-                "description": "An outgoing bank transfer failed on-chain.",
+                "description": "Review advised. An outgoing bank transfer failed on-chain.",
+                "risk": {"level": "review", "note": "Review advised"},
                 "recommended_action": "Review the transaction details before retrying.",
                 "detected_at": entry["timestamp"],
             })

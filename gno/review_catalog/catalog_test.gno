@@ -13,6 +13,7 @@ func TestDepositEntry(t *testing.T) {
 		`"function": "Deposit"`,
 		`"arguments": []`,
 		`"denom": "ugnot"`,
+		`"minimum": "1000"`,
 	} {
 		if !strings.Contains(entry, part) {
 			t.Errorf("catalog entry is missing %q", part)

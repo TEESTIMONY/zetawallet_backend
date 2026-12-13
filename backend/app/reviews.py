@@ -8,6 +8,7 @@ from . import gno
 REALM_PATH = "gno.land/r/gnoland/wugnot"
 FUNCTION = "Deposit"
 DOCUMENTATION = "https://docs.gno.land/users/interact-with-gnokey/#call"
+MIN_DEPOSIT_AMOUNT = 1000
 MAX_COIN_AMOUNT = 2**63 - 1
 
 
@@ -76,7 +77,7 @@ def deposit_catalog():
             or entry["realm_path"] != REALM_PATH
             or entry["function"] != FUNCTION
             or entry["arguments"] != []
-            or entry["payment"] != {"denom": "ugnot", "required": True, "minimum": "1"}
+            or entry["payment"] != {"denom": "ugnot", "required": True, "minimum": str(MIN_DEPOSIT_AMOUNT)}
             or not isinstance(entry["effect"], str)
             or not 0 < len(entry["effect"]) <= 256
             or entry["documentation"] != DOCUMENTATION
@@ -120,9 +121,10 @@ def review(proposal):
     amount = coin["amount"]
     if (
         coin["denom"] != "ugnot" or not isinstance(amount, str)
-        or not re.fullmatch(r"[1-9][0-9]{0,18}", amount) or int(amount) > MAX_COIN_AMOUNT
+        or not re.fullmatch(r"[1-9][0-9]{0,18}", amount)
+        or not MIN_DEPOSIT_AMOUNT <= int(amount) <= MAX_COIN_AMOUNT
     ):
-        raise InvalidProposal("Attach a positive ugnot amount as a decimal integer string.")
+        raise InvalidProposal("Attach at least 1000ugnot as a decimal integer string within the int64 range.")
     try:
         network = gno.network_status()
         if network["status"] != "connected" or not deposit_exported():
