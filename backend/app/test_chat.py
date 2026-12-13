@@ -48,7 +48,11 @@ class ChatTests(SimpleTestCase):
         }).json()
         self.assertEqual(result["card"]["rows"], [{"label": "GNOT", "value": "100"}])
 
-    @override_settings(OPENROUTER_API_KEY="test-server-key")
+    @override_settings(
+        OPENROUTER_API_KEY="test-server-key",
+        OPENROUTER_MODEL="google/gemini-3.1-flash-lite",
+        OPENROUTER_PROVIDER="google-vertex",
+    )
     @patch("app.chat.urlopen")
     def test_provider_receives_only_validated_text_with_no_wallet_context(self, open_url):
         upstream = MagicMock()
@@ -63,7 +67,9 @@ class ChatTests(SimpleTestCase):
         provider_request = open_url.call_args.args[0]
         self.assertNotIn(ADDRESS.encode(), provider_request.data)
         self.assertNotIn(b"999", provider_request.data)
-        self.assertEqual(json.loads(provider_request.data)["model"], "openai/gpt-4o-mini")
+        payload = json.loads(provider_request.data)
+        self.assertEqual(payload["model"], "google/gemini-3.1-flash-lite")
+        self.assertEqual(payload["provider"], {"only": ["google-vertex"]})
 
     @override_settings(OPENROUTER_API_KEY="test-server-key")
     @patch("app.chat.urlopen")

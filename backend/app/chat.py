@@ -176,6 +176,8 @@ def provider_answer(message, history, articles):
         "max_tokens": 400,
         "stream": False,
     }
+    if settings.OPENROUTER_PROVIDER:
+        body["provider"] = {"only": [settings.OPENROUTER_PROVIDER]}
     req = Request(PROVIDER_URL, data=json.dumps(body).encode(), headers={
         "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
         "Content-Type": "application/json",

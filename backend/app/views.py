@@ -193,6 +193,7 @@ def ai_chat(request):
             "The chat provider is unavailable. Retry shortly.",
             502,
             reason=exc.reason,
+            model=settings.OPENROUTER_MODEL,
         )
     except Exception as exc:
         logger.error("Chat processing failed (%s)", type(exc).__name__)

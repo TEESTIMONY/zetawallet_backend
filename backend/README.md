@@ -156,7 +156,7 @@ Successful responses contain `text` and optionally `card` (`title` and `rows` of
 
 Typical questions include wallet balances, the latest indexed bank transfer, gas fees, smart contracts, Gno.land, and DeFi. The knowledge base searches curated summaries from official Gno and Ethereum documentation. Wallet answers use the server's public RPC or indexer. The indexer window may omit older transfers, swaps, and Realm calls.
 
-For model-generated answers, set `OPENROUTER_API_KEY` in Render Environment for this service. The default model is `openai/gpt-4o-mini`, configurable via `ZETAWALLET_OPENROUTER_MODEL`. OpenRouter receives validated conversation text and selected reference summaries, without the structured wallet context. Common credential patterns are rejected. Wallet-specific reads and navigation are handled by Django. Without the key, Django still answers supported wallet and knowledge questions and greetings. It keeps no server-side chat history.
+For model-generated answers, set `OPENROUTER_API_KEY` in Render Environment for this service. The default model is `google/gemini-3.1-flash-lite`, routed through Google Vertex via OpenRouter. Override the model with `ZETAWALLET_OPENROUTER_MODEL` or the provider with `ZETAWALLET_OPENROUTER_PROVIDER`. An explicitly empty provider lets OpenRouter choose the route. OpenRouter receives validated conversation text and selected reference summaries, without the structured wallet context. Common credential patterns are rejected. Wallet-specific reads and navigation are handled by Django. Without the key, Django still answers supported wallet and knowledge questions and greetings. It keeps no server-side chat history.
 
 | HTTP | Handling |
 | --- | --- |
